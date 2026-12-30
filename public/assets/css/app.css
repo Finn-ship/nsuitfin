@@ -800,6 +800,32 @@ input {
     clip-path: inset(50%);
 }
 
+.bulk-selection {
+    margin: 0 0 14px;
+}
+
+.bulk-selection__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bulk-selection__count {
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.bulk-selection__column[hidden],
+[data-selection-action][hidden] {
+    display: none;
+}
+
+.bulk-selection__checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+}
+
 .entity-empty {
     padding: 48px 28px;
     border: 1px solid var(--color-border);
@@ -1259,6 +1285,78 @@ input {
     gap: 10px;
     padding-top: 17px;
     border-top: 1px solid var(--color-border);
+}
+
+.exercise-data__back {
+    display: inline-block;
+    margin-bottom: 25px;
+    color: var(--color-muted);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.exercise-data__header {
+    margin-bottom: 24px;
+}
+
+.exercise-data__title {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 42px);
+    letter-spacing: -0.05em;
+}
+
+.exercise-data__description {
+    margin: 8px 0 0;
+    color: var(--color-muted);
+}
+
+.exercise-data-form {
+    display: grid;
+    gap: 18px;
+}
+
+.exercise-data-form__table {
+    width: 100%;
+}
+
+.exercise-data-form__amount-label {
+    display: block;
+    max-width: 220px;
+}
+
+.exercise-data-form__amount {
+    width: 100%;
+    min-height: 39px;
+    padding: 7px 10px;
+    border: 1px solid #d8d2da;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--color-ink);
+    font: inherit;
+    text-align: right;
+}
+
+.exercise-data-form__amount:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.13);
+}
+
+.exercise-data-form__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.exercise-data-form__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 17px;
 }
 
 @media (max-width: 820px) {

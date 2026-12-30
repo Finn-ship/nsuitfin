@@ -42,7 +42,7 @@ final class ExerciseController
         $context = $this->context((int) $entityId);
         if ($context === null) return;
         $query = $this->app->request()->query->getData();
-        $this->app->render('exercises/index', ['entity' => $context['entity'], 'exercises' => $this->exercises->listForEntity((int) $entityId), 'created' => ($query['created'] ?? null) === '1', 'updated' => ($query['updated'] ?? null) === '1', 'imported' => isset($query['imported']) ? max(0, (int) $query['imported']) : null]);
+        $this->app->render('exercises/index', ['entity' => $context['entity'], 'exercises' => $this->exercises->listForEntity((int) $entityId), 'created' => ($query['created'] ?? null) === '1', 'updated' => ($query['updated'] ?? null) === '1', 'imported' => isset($query['imported']) ? max(0, (int) $query['imported']) : null, 'data_saved' => ($query['data_saved'] ?? null) === '1']);
     }
 
     /** @param string|int $entityId */
@@ -182,6 +182,69 @@ final class ExerciseController
      * @param string|int $entityId
      * @param string|int $id
      */
+    public function dataForm($entityId, $id): void
+    {
+        $entityId = (int) $entityId;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $exercise = $this->exercises->find((int) $id, $entityId);
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
+        $this->renderDataForm($entityId, (int) $id, (string) $context['entity']['name'], (string) $exercise['code'], $this->exercises->listExerciseData((int) $id, $entityId), null);
+    }
+
+    /**
+     * @param string|int $entityId
+     * @param string|int $id
+     */
+    public function saveData($entityId, $id): void
+    {
+        $entityId = (int) $entityId;
+        $id = (int) $id;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $exercise = $this->exercises->find($id, $entityId);
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
+
+        $rows = $this->exercises->listExerciseData($id, $entityId);
+        if (!$this->validCsrf()) {
+            $this->renderDataForm($entityId, $id, (string) $context['entity']['name'], (string) $exercise['code'], $rows, 'Votre session a expiré. Rechargez la page puis réessayez.', 419);
+            return;
+        }
+
+        $submitted = $this->app->request()->data->getData()['amounts'] ?? null;
+        if (!is_array($submitted)) {
+            $this->renderDataForm($entityId, $id, (string) $context['entity']['name'], (string) $exercise['code'], $rows, 'Les montants transmis sont invalides.', 422);
+            return;
+        }
+        $amounts = [];
+        foreach ($submitted as $key => $value) {
+            if ((!is_string($key) && !is_int($key)) || !ctype_digit((string) $key) || !is_string($value)) {
+                $this->renderDataForm($entityId, $id, (string) $context['entity']['name'], (string) $exercise['code'], $rows, 'Les montants transmis sont invalides.', 422);
+                return;
+            }
+            $amounts[(int) $key] = $value;
+        }
+
+        try {
+            $this->exercises->updateExerciseData($id, $entityId, $amounts);
+        } catch (InvalidArgumentException $exception) {
+            foreach ($rows as &$row) {
+                if (array_key_exists($row['id'], $amounts)) $row['montant'] = $amounts[$row['id']];
+            }
+            unset($row);
+            $this->renderDataForm($entityId, $id, (string) $context['entity']['name'], (string) $exercise['code'], $rows, $exception->getMessage(), 422);
+            return;
+        } catch (PDOException $exception) {
+            $this->renderDataForm($entityId, $id, (string) $context['entity']['name'], (string) $exercise['code'], $rows, 'Une erreur est survenue pendant la sauvegarde des montants.', 500);
+            return;
+        }
+        $this->app->redirect('/entities/' . $entityId . '/exercises?data_saved=1');
+    }
+
+    /**
+     * @param string|int $entityId
+     * @param string|int $id
+     */
     public function template($entityId, $id, string $format): void
     {
         $entityId = (int) $entityId;
@@ -271,6 +334,20 @@ final class ExerciseController
             'exercise_id' => $id,
             'entity_name' => $entityName,
             'exercise_code' => $exerciseCode,
+            'error' => $error,
+        ]);
+    }
+
+    /** @param array<int,array{id:int,rubrique_id:int,code:string,libelle:string,montant:string}> $rows */
+    private function renderDataForm(int $entityId, int $id, string $entityName, string $exerciseCode, array $rows, ?string $error, int $status = 200): void
+    {
+        $this->app->response()->status($status);
+        $this->app->render('exercises/data', [
+            'entity_id' => $entityId,
+            'exercise_id' => $id,
+            'entity_name' => $entityName,
+            'exercise_code' => $exerciseCode,
+            'rows' => $rows,
             'error' => $error,
         ]);
     }

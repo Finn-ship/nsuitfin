@@ -1,0 +1,32 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Données de l’exercice — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-data">
+    <a class="exercise-data__back" href="{{ base_url }}entities/{{ entity_id }}/exercises">← Retour aux exercices</a>
+    <header class="exercise-data__header">
+        <p class="eyebrow">{{ entity_name }} · Exercice {{ exercise_code }}</p>
+        <h1 class="exercise-data__title">Données de l’exercice</h1>
+        <p class="exercise-data__description">Modifiez les montants importés pour cet exercice.</p>
+    </header>
+
+    {% if error %}<p class="entity-notice entity-notice--error" role="alert">{{ error }}</p>{% endif %}
+    {% if rows is empty %}
+        <section class="entity-empty"><h2 class="entity-empty__title">Aucune donnée</h2><p class="entity-empty__description">Aucune rubrique n’a été importée pour cet exercice.</p><a class="button button--quiet" href="{{ base_url }}entities/{{ entity_id }}/exercises/{{ exercise_id }}/import">Importer un fichier</a></section>
+    {% else %}
+        <form class="exercise-data-form" method="post" action="{{ base_url }}entities/{{ entity_id }}/exercises/{{ exercise_id }}/data">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <div class="entity-table-wrap"><table class="entity-table exercise-data-form__table">
+                <thead><tr><th scope="col">Code rubrique</th><th scope="col">Libellé</th><th scope="col">Montant</th></tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr><th scope="row">{{ row.code }}</th><td>{{ row.libelle }}</td><td><label class="exercise-data-form__amount-label" for="amount-{{ row.id }}"><span class="exercise-data-form__visually-hidden">Montant pour {{ row.code }}</span><input class="exercise-data-form__amount" id="amount-{{ row.id }}" name="amounts[{{ row.id }}]" type="text" inputmode="decimal" maxlength="21" value="{{ row.montant }}" required></label></td></tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+            <footer class="exercise-data-form__footer"><a class="button button--quiet" href="{{ base_url }}entities/{{ entity_id }}/exercises">Annuler</a><button class="button button--primary" type="submit">Sauvegarder</button></footer>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

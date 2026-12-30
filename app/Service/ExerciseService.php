@@ -6,6 +6,7 @@ namespace App\Service;
 
 use flight\database\SimplePdo;
 use flight\util\Collection;
+use InvalidArgumentException;
 use Throwable;
 
 final class ExerciseService
@@ -85,6 +86,67 @@ final class ExerciseService
             }
         }
         return $result;
+    }
+
+    /** @return array<int,array{id:int,rubrique_id:int,code:string,libelle:string,montant:string}> */
+    public function listExerciseData(int $exerciseId, int $entityId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT ed.id, ed.rubrique_id, fdr.code, fdr.libelle, ed.montant '
+            . 'FROM exercice_donnee ed '
+            . 'INNER JOIN exercises e ON e.id = ed.exercice_id '
+            . 'INNER JOIN financial_data_requirements fdr ON fdr.id = ed.rubrique_id '
+            . 'WHERE ed.exercice_id = ? AND e.entity_id = ? ORDER BY fdr.type_etat, fdr.code',
+            [$exerciseId, $entityId]
+        );
+        $result = [];
+        foreach ($rows as $row) {
+            $data = $row instanceof Collection ? $row->getData() : (is_array($row) ? $row : []);
+            if ($data !== []) {
+                $result[] = [
+                    'id' => (int) $data['id'],
+                    'rubrique_id' => (int) $data['rubrique_id'],
+                    'code' => (string) $data['code'],
+                    'libelle' => (string) $data['libelle'],
+                    'montant' => (string) $data['montant'],
+                ];
+            }
+        }
+        return $result;
+    }
+
+    /** @param array<int,string> $amounts */
+    public function updateExerciseData(int $exerciseId, int $entityId, array $amounts): void
+    {
+        $items = $this->listExerciseData($exerciseId, $entityId);
+        $expectedIds = [];
+        foreach ($items as $item) $expectedIds[$item['id']] = true;
+        if (count($amounts) !== count($expectedIds) || array_diff_key($expectedIds, $amounts) !== [] || array_diff_key($amounts, $expectedIds) !== []) {
+            throw new InvalidArgumentException('La liste des montants a changé. Rechargez la page puis réessayez.');
+        }
+
+        $normalized = [];
+        foreach ($amounts as $id => $rawAmount) {
+            $amount = str_replace(',', '.', trim($rawAmount));
+            if (preg_match('/^-?\d{1,16}(?:\.\d{1,4})?$/', $amount) !== 1) {
+                throw new InvalidArgumentException('Chaque montant doit être un nombre avec quatre décimales maximum.');
+            }
+            $normalized[(int) $id] = $amount;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            foreach ($normalized as $id => $amount) {
+                $this->db->runQuery(
+                    'UPDATE exercice_donnee SET montant = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND exercice_id = ?',
+                    [$amount, $id, $exerciseId]
+                );
+            }
+            $this->db->commit();
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $exception;
+        }
     }
 
     public function codeExists(int $entityId, string $code, ?int $exceptId = null): bool
