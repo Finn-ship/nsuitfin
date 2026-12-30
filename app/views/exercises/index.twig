@@ -11,15 +11,7 @@
         <div><p class="eyebrow">{{ entity.name }}</p><h1 class="exercise-page__title">Exercices</h1><p class="exercise-page__description">Gérez les périodes comptables de cette entité.</p></div>
         <a class="button button--primary" href="{{ base_url }}entities/{{ entity.id }}/exercises/create">Ajouter un exercice</a>
     </header>
-    {% if exercises is not empty %}
-        <div class="bulk-selection" data-bulk-selection>
-            <div class="bulk-selection__actions">
-                <button class="button button--quiet" type="button" data-selection-toggle aria-pressed="false">Sélectionner</button>
-                <button class="button button--quiet" type="button" data-selection-action hidden disabled>Analyser</button>
-                <span class="bulk-selection__count" data-selection-count aria-live="polite"></span>
-            </div>
-        </div>
-    {% endif %}
+    {% if analysis_error %}<p class="entity-notice entity-notice--error" role="alert">{{ analysis_error }}</p>{% endif %}
     {% if created %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été créé.</p>{% endif %}
     {% if updated %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été modifié.</p>{% endif %}
     {% if imported is not null %}<p class="entity-notice entity-notice--success" role="status">Import terminé : {{ imported }} ligne{% if imported != 1 %}s{% endif %} enregistrée{% if imported != 1 %}s{% endif %}.</p>{% endif %}
@@ -27,9 +19,17 @@
     {% if exercises is empty %}
         <section class="entity-empty"><h2 class="entity-empty__title">Aucun exercice</h2><p class="entity-empty__description">Ajoutez le premier exercice de cette entité.</p><a class="button button--primary" href="{{ base_url }}entities/{{ entity.id }}/exercises/create">Créer un exercice</a></section>
     {% else %}
-        <div class="entity-table-wrap"><table class="entity-table" data-selection-table><thead><tr><th class="bulk-selection__column" scope="col" hidden><span class="entity-table__visually-hidden">Sélection</span></th><th scope="col">Code</th><th scope="col">Date de début</th><th scope="col">Date de fin</th><th scope="col">État</th><th scope="col">Action</th></tr></thead><tbody>
-            {% for exercise in exercises %}<tr><td class="bulk-selection__column" hidden><input class="bulk-selection__checkbox" type="checkbox" data-selection-item aria-label="Sélectionner l’exercice {{ exercise.code }}"></td><th scope="row">{{ exercise.code }}</th><td>{{ exercise.start_date }}</td><td>{{ exercise.end_date }}</td><td>{% if exercise.archived %}Archivé{% else %}Actif{% endif %}</td><td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/data">Données</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/csv">Modèle CSV</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/xlsx">Modèle XLSX</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/import">Importer</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/edit">Modifier</a></td></tr>{% endfor %}
-        </tbody></table></div>
+        <form class="bulk-selection" data-bulk-selection data-selection-minimum="2" method="post" action="{{ base_url }}entities/{{ entity.id }}/exercises/analyze">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <div class="bulk-selection__actions">
+                <button class="button button--quiet" type="button" data-selection-toggle aria-pressed="false">Sélectionner</button>
+                <button class="button button--quiet" type="submit" data-selection-action hidden disabled>Analyser</button>
+                <span class="bulk-selection__count" data-selection-count aria-live="polite"></span>
+            </div>
+            <div class="entity-table-wrap"><table class="entity-table" data-selection-table><thead><tr><th class="bulk-selection__column" scope="col" hidden><span class="entity-table__visually-hidden">Sélection</span></th><th scope="col">Code</th><th scope="col">Date de début</th><th scope="col">Date de fin</th><th scope="col">État</th><th scope="col">Action</th></tr></thead><tbody>
+                {% for exercise in exercises %}<tr><td class="bulk-selection__column" hidden><input class="bulk-selection__checkbox" type="checkbox" name="exercise_ids[]" value="{{ exercise.id }}" data-selection-item aria-label="Sélectionner l’exercice {{ exercise.code }}"></td><th scope="row">{{ exercise.code }}</th><td>{{ exercise.start_date }}</td><td>{{ exercise.end_date }}</td><td>{% if exercise.archived %}Archivé{% else %}Actif{% endif %}</td><td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/data">Données</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/csv">Modèle CSV</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/xlsx">Modèle XLSX</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/import">Importer</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/edit">Modifier</a></td></tr>{% endfor %}
+            </tbody></table></div>
+        </form>
     {% endif %}
 </section>
 {% endblock %}

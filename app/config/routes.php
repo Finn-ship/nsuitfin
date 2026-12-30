@@ -39,6 +39,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/entities/@id:[0-9]+/edit', [EntityController::class, 'edit']);
         $router->post('/entities/@id:[0-9]+', [EntityController::class, 'update']);
         $router->get('/entities/@entityId:[0-9]+/exercises', [ExerciseController::class, 'index']);
+        $router->post('/entities/@entityId:[0-9]+/exercises/analyze', [ExerciseController::class, 'analyze']);
         $router->get('/entities/@entityId:[0-9]+/exercises/create', [ExerciseController::class, 'createForm']);
         $router->get('/entities/@entityId:[0-9]+/exercises/requirements', [ExerciseController::class, 'requirements']);
         $router->post('/entities/@entityId:[0-9]+/exercises', [ExerciseController::class, 'store']);

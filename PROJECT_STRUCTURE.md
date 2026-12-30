@@ -16,10 +16,11 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 | Pages HTML et fragments | `app/views/` | Templates Twig; pages d'authentification sous `auth/`, espace connectÃ© sous `dashboard/`, gestion des entitÃ©s sous `entities/`, gestion des exercices sous `exercises/`, pages complÃ¨tes Ã©tendues depuis `layout.twig`. |
 | Commandes Runway propres au projet | `app/commands/` | Classes de commandes sous le namespace `App\Command`. |
 | SchÃ©ma et Ã©volution de base de donnÃ©es | `migrations/` | Fichiers SQL spÃ©cifiques au moteur. `organizations` et `users` portent le tenant et ses comptes; `financial_data_requirements` est le catalogue partagÃ© des postes Ã  saisir; les nouvelles donnÃ©es client doivent Ãªtre rattachÃ©es Ã  `organization_id`. |
-| Analyse par exercice | `migrations/` et `app/Service/ExerciseService.php` | `analyse_option` et `analyse_financial_data` definissent le catalogue partage; `exercice_analyse_option` memorise les options requises (0/1) pour chaque exercice. |
+| Analyse par exercice | `app/Service/ExerciseAnalysisService.php`, `app/Service/ExerciseAnalysisChartBuilder.php`, `app/Service/AnalysisCalculator.php`, `app/Service/FinanceToolkitBridge.php`, `services/nsuitfin_analysis.py`, `app/views/exercises/analysis.twig` et `migrations/` | Valide les exercices de l entite, calcule les options communes, charge les rubriques, prepare anneaux, courbes et histogrammes comparatifs puis affiche les indicateurs FinanceToolkit sans persister les resultats. |
 | Import, modeles et edition des donnees d exercice | `app/Service/ExerciseImportService.php`, `app/Service/ExerciseTemplateService.php`, `app/Service/ExerciseService.php`, `app/Controller/ExerciseController.php`, `app/views/exercises/import.twig`, `app/views/exercises/data.twig`, `app/views/exercises/index.twig` | Importe CSV/XLSX, genere des modeles selon les analyses requises, puis affiche et met a jour les montants de `exercice_donnee` avec portee exercice et entite. |
 | VÃ©rifications automatisÃ©es | `tests/` | Tests PHPUnit, organisÃ©s par type ou composant. |
-| Calculs et donnÃ©es financiÃ¨res Python | `services/FinanceToolkit/` | Checkout du dÃ©pÃ´t FinanceToolkit. Garder ses dÃ©pendances Python dans son `.venv` local; ne pas y placer le code PHP de l'application. |
+| Calculs financiers Python | `services/FinanceToolkit/` | Checkout du dépôt FinanceToolkit et son environnement Python isolé; ne pas y placer le code de l application. |
+| Frontière d intégration PHP/Python | `app/Service/FinanceToolkitBridge.php` et `services/nsuitfin_analysis.py` | PHP transmet les exercices et leurs rubriques en JSON sur stdin; l adaptateur utilise les modèles de ratios FinanceToolkit et renvoie le tableau de bord en JSON sur stdout. |
 | Styles du navigateur | `public/assets/css/` | CSS partagÃ© avec des classes BEM; les templates ne contiennent pas de styles inline. |
 | Scripts du navigateur | `public/assets/js/` | JavaScript externe pour les interactions client, sans script inline dans Twig. `bulk-selection.js` fournit la sélection multiligne réutilisable, activée par attributs `data-*` sur les vues concernées. |
 | DÃ©pendances PHP installÃ©es | `vendor/` | GÃ©nÃ©rÃ© par Composer; ne pas modifier directement. |
@@ -37,17 +38,17 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 - Les entitÃ©s appartiennent Ã  un utilisateur et Ã  son organisation; lire et modifier dans `app/Service/EntityService.php`, avec les deux identifiants appliquÃ©s par le serveur.
 - Garder les secrets dans `.env`; ne pas versionner `.env` ni `app/config/config.php`.
 - Pour l'interface, suivre les rÃ¨gles UI et BEM dans `AGENTS.md`; utiliser Twig dans `app/views/` et les assets destinÃ©s au navigateur sous `public/assets/`.
-- FinanceToolkit est un dÃ©pÃ´t Python sÃ©parÃ©. Une future communication entre PHP et Python doit avoir une frontiÃ¨re explicite documentÃ©e ici avant d'ajouter les adaptateurs ou endpoints correspondants.
+- FinanceToolkit reste un dÃ©pÃ´t Python sÃ©parÃ©. L application PHP l appelle via le contrat JSON de `app/Service/FinanceToolkitBridge.php` et `services/nsuitfin_analysis.py`; les calculs utilisent les donnÃ©es fournies par Nsuitfin et ne demandent pas de fournisseur externe.
 
 ## Journal des changements structurels
 
-### 2026-12-29 â€” Initialisation de la carte
+### 2026-12-29 - â€�? Initialisation de la carte
 
 - Document des emplacements de code ajoutÃ© Ã  la racine du projet.
 - L'application web Flight reste organisÃ©e sous `app/`, avec `public/` comme racine HTTP.
 - FinanceToolkit reste isolÃ© sous `services/FinanceToolkit/`; aucune API de liaison PHP/Python n'est encore dÃ©finie.
 
-### 2026-12-29 â€” Authentification et premier tenant
+### 2026-12-29 - â€�? Authentification et premier tenant
 
 - Ajout de `app/Service/` pour les opÃ©rations applicatives partagÃ©es, notamment `AuthService` et `CsrfToken`.
 - Ajout des routes `/register`, `/login`, `/logout` (POST) et `/dashboard`, des vues correspondantes et de la feuille `public/assets/css/app.css`.
@@ -100,8 +101,15 @@ Pour une modification structurelle future, ajouter une entrÃ©e datÃ©e dÃ©c
 
 ### 2026-12-30 - Modification des donnees d exercice
 
-- La page pp/views/exercises/data.twig permet de consulter et modifier les montants importes pour un exercice; ExerciseService applique la portee exercice et entite et sauvegarde les changements en transaction.
+- La page `app/views/exercises/data.twig` permet de consulter et modifier les montants importes pour un exercice; ExerciseService applique la portee exercice et entite et sauvegarde les changements en transaction.
 - Les routes GET et POST des donnees et le lien depuis la liste des exercices restent dans les emplacements existants du module exercices.
+
+### 2026-12-30 - Generation du tableau de bord d analyse
+
+- La route POST d analyse reçoit les identifiants cochés, vérifie le CSRF et la portée de l entité, puis `ExerciseAnalysisService` trouve les options communes et charge les montants sans enregistrer de résultat.
+- `FinanceToolkitBridge` échange un contrat JSON avec `services/nsuitfin_analysis.py`; ce dernier appelle les fonctions de ratios FinanceToolkit avec les données Nsuitfin. Toute évolution de cette frontière doit garder l entrée JSON sur stdin et le résultat JSON sur stdout.
+- Le tableau comparatif est rendu par `app/views/exercises/analysis.twig`. Les analyses de ratio nécessitant un solde d ouverture ne sont calculées que si l exercice précédent consécutif est sélectionné.
+- `ExerciseAnalysisChartBuilder` prepare des anneaux pour les marges en pourcentage, des courbes pour les indicateurs de tendance avec au moins trois valeurs et des histogrammes pour les autres comparaisons; les graphiques exigent au moins deux valeurs disponibles.
 
 ### 2026-12-30 - Selection multiligne reutilisable
 

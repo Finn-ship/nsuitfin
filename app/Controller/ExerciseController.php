@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\AuthService;
+use App\Service\ExerciseAnalysisService;
 use App\Service\CsrfToken;
 use App\Service\EntityService;
 use App\Service\ExerciseImportService;
@@ -14,6 +15,7 @@ use flight\Engine;
 use flight\net\UploadedFile;
 use InvalidArgumentException;
 use PDOException;
+use RuntimeException;
 
 final class ExerciseController
 {
@@ -21,16 +23,18 @@ final class ExerciseController
     /** @var AuthService */ private $auth;
     /** @var EntityService */ private $entities;
     /** @var ExerciseService */ private $exercises;
+    /** @var ExerciseAnalysisService */ private $analysis;
     /** @var ExerciseImportService */ private $imports;
     /** @var ExerciseTemplateService */ private $templates;
     /** @var CsrfToken */ private $csrf;
 
-    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, ExerciseImportService $imports, ExerciseTemplateService $templates, CsrfToken $csrf)
+    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, ExerciseAnalysisService $analysis, ExerciseImportService $imports, ExerciseTemplateService $templates, CsrfToken $csrf)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->entities = $entities;
         $this->exercises = $exercises;
+        $this->analysis = $analysis;
         $this->imports = $imports;
         $this->templates = $templates;
         $this->csrf = $csrf;
@@ -41,8 +45,52 @@ final class ExerciseController
     {
         $context = $this->context((int) $entityId);
         if ($context === null) return;
-        $query = $this->app->request()->query->getData();
-        $this->app->render('exercises/index', ['entity' => $context['entity'], 'exercises' => $this->exercises->listForEntity((int) $entityId), 'created' => ($query['created'] ?? null) === '1', 'updated' => ($query['updated'] ?? null) === '1', 'imported' => isset($query['imported']) ? max(0, (int) $query['imported']) : null, 'data_saved' => ($query['data_saved'] ?? null) === '1']);
+        $this->renderExerciseIndex((int) $entityId, $context['entity']);
+    }
+
+    /** @param string|int $entityId */
+    public function analyze($entityId): void
+    {
+        $entityId = (int) $entityId;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+
+        if (!$this->validCsrf()) {
+            $this->renderExerciseIndex($entityId, $context['entity'], 'Votre session a expiré. Rechargez la page puis réessayez.', 419);
+            return;
+        }
+
+        $requestData = $this->app->request()->data->getData();
+        $submittedIds = $requestData['exercise_ids'] ?? null;
+        if (!is_array($submittedIds)) {
+            $this->renderExerciseIndex($entityId, $context['entity'], 'Sélectionnez au moins deux exercices.', 422);
+            return;
+        }
+
+        $exerciseIds = [];
+        foreach ($submittedIds as $submittedId) {
+            if ((!is_string($submittedId) && !is_int($submittedId)) || !ctype_digit((string) $submittedId)) {
+                $this->renderExerciseIndex($entityId, $context['entity'], 'La sélection d’exercices est invalide.', 422);
+                return;
+            }
+            $exerciseIds[] = (int) $submittedId;
+        }
+
+        try {
+            $dashboard = $this->analysis->analyze($entityId, $exerciseIds);
+        } catch (InvalidArgumentException $exception) {
+            $this->renderExerciseIndex($entityId, $context['entity'], $exception->getMessage(), 422);
+            return;
+        } catch (RuntimeException $exception) {
+            $this->renderExerciseIndex($entityId, $context['entity'], 'Le tableau de bord n’a pas pu être généré. Réessayez; si le problème persiste, contactez votre administrateur.', 503);
+            return;
+        }
+
+        $this->app->render('exercises/analysis', [
+            'entity' => $context['entity'],
+            'exercises' => $dashboard['exercises'],
+            'analyses' => $dashboard['analyses'],
+        ]);
     }
 
     /** @param string|int $entityId */
@@ -349,6 +397,22 @@ final class ExerciseController
             'exercise_code' => $exerciseCode,
             'rows' => $rows,
             'error' => $error,
+        ]);
+    }
+
+    /** @param array<string,mixed> $entity */
+    private function renderExerciseIndex(int $entityId, array $entity, ?string $analysisError = null, int $status = 200): void
+    {
+        $query = $this->app->request()->query->getData();
+        $this->app->response()->status($status);
+        $this->app->render('exercises/index', [
+            'entity' => $entity,
+            'exercises' => $this->exercises->listForEntity($entityId),
+            'created' => ($query['created'] ?? null) === '1',
+            'updated' => ($query['updated'] ?? null) === '1',
+            'imported' => isset($query['imported']) ? max(0, (int) $query['imported']) : null,
+            'data_saved' => ($query['data_saved'] ?? null) === '1',
+            'analysis_error' => $analysisError,
         ]);
     }
 

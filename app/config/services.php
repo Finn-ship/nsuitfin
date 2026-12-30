@@ -21,6 +21,8 @@ use App\Service\AccountSettingsService;
 use App\Service\CsrfToken;
 use App\Service\PasswordHasher;
 use App\Service\EntityService;
+use App\Service\AnalysisCalculator;
+use App\Service\FinanceToolkitBridge;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -142,6 +144,7 @@ $substitutions = [
     Environment::class => $twig,
     Session::class => $session,
     PasswordHasher::class => $passwordHasher,
+    AnalysisCalculator::class => new FinanceToolkitBridge(),
 ];
 
 if ($db instanceof SimplePdo) {
@@ -160,6 +163,7 @@ $container = $container->addRule('*', [
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+$container = $container->addRule(AnalysisCalculator::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
     $container = $container->addRule(AuthService::class, ['shared' => true]);

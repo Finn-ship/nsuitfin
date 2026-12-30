@@ -808,6 +808,7 @@ input {
     display: flex;
     align-items: center;
     gap: 10px;
+    margin-bottom: 14px;
 }
 
 .bulk-selection__count {
@@ -1357,6 +1358,187 @@ input {
     justify-content: flex-end;
     gap: 10px;
     padding-top: 17px;
+}
+
+.exercise-analysis__back {
+    display: inline-block;
+    margin-bottom: 25px;
+    color: var(--color-muted);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.exercise-analysis__header {
+    margin-bottom: 24px;
+}
+
+.exercise-analysis__title {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 42px);
+    letter-spacing: -0.05em;
+}
+
+.exercise-analysis__description,
+.exercise-analysis__note {
+    margin: 8px 0 0;
+    color: var(--color-muted);
+}
+
+.exercise-analysis__periods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.exercise-analysis__period {
+    padding: 15px 17px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background: var(--color-surface);
+}
+
+.exercise-analysis__period-title {
+    margin: 0;
+    font-size: 15px;
+}
+
+.exercise-analysis__period-date {
+    margin: 5px 0 0;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.exercise-analysis__charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.exercise-analysis__chart-card {
+    min-width: 0;
+    margin: 0;
+    padding: 14px 15px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background: var(--color-surface);
+}
+
+.exercise-analysis__chart-title {
+    margin-bottom: 9px;
+    color: var(--color-ink);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.exercise-analysis__chart {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.exercise-analysis__chart-axis {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.exercise-analysis__chart-line {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.exercise-analysis__chart-point {
+    fill: var(--color-surface);
+    stroke: var(--color-primary);
+    stroke-width: 3;
+}
+
+.exercise-analysis__chart-label {
+    fill: var(--color-muted);
+    font-family: inherit;
+    font-size: 11px;
+}
+
+.exercise-analysis__chart-bar {
+    fill: var(--color-primary);
+}
+
+.exercise-analysis__chart-bar--negative {
+    fill: #a75b5b;
+}
+
+.exercise-analysis__donuts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.exercise-analysis__donut {
+    width: min(100%, 112px);
+    overflow: visible;
+}
+
+.exercise-analysis__donut-track,
+.exercise-analysis__donut-arc {
+    fill: none;
+    stroke-width: 9;
+}
+
+.exercise-analysis__donut-track {
+    stroke: var(--color-border);
+}
+
+.exercise-analysis__donut-arc {
+    stroke: var(--color-primary);
+    stroke-linecap: round;
+}
+
+.exercise-analysis__donut-value {
+    fill: var(--color-ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    text-anchor: middle;
+}
+
+.exercise-analysis__donut-label {
+    fill: var(--color-muted);
+    font-family: inherit;
+    font-size: 9px;
+    text-anchor: middle;
+}
+
+.exercise-analysis__section {
+    margin-top: 25px;
+}
+
+.exercise-analysis__section-title {
+    margin: 0 0 11px;
+    font-size: 19px;
+}
+
+.exercise-analysis__table {
+    min-width: 580px;
+}
+
+.exercise-analysis__value {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.exercise-analysis__unavailable {
+    color: var(--color-muted);
+}
+
+.exercise-analysis__note {
+    margin-top: 18px;
+    font-size: 12px;
 }
 
 @media (max-width: 820px) {

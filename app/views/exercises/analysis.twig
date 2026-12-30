@@ -1,0 +1,91 @@
+﻿{% extends 'layout.twig' %}
+
+{% block title %}Analyse des exercices — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-analysis">
+    <a class="exercise-analysis__back" href="{{ base_url }}entities/{{ entity.id }}/exercises">← Retour aux exercices</a>
+    <header class="exercise-analysis__header">
+        <p class="eyebrow">{{ entity.name }}</p>
+        <h1 class="exercise-analysis__title">Analyse des exercices</h1>
+        <p class="exercise-analysis__description">Comparaison de {{ exercises|length }} exercices avec les analyses qu’ils ont en commun.</p>
+    </header>
+
+    <section class="exercise-analysis__periods" aria-label="Exercices analysés">
+        {% for exercise in exercises %}
+            <article class="exercise-analysis__period">
+                <h2 class="exercise-analysis__period-title">{{ exercise.code }}</h2>
+                <p class="exercise-analysis__period-date">{{ exercise.start_date }} — {{ exercise.end_date }}</p>
+            </article>
+        {% endfor %}
+    </section>
+
+    {% for analysis in analyses %}
+        <section class="exercise-analysis__section">
+            <h2 class="exercise-analysis__section-title">{{ analysis.label }}</h2>
+            <div class="exercise-analysis__charts">
+                {% for metric in analysis.metrics %}
+                    {% if metric.chart is not empty %}
+                        <figure class="exercise-analysis__chart-card">
+                            <figcaption class="exercise-analysis__chart-title">{{ metric.label }}</figcaption>
+                            {% if metric.chart.type == 'donut' %}
+                                <div class="exercise-analysis__donuts" role="group" aria-label="Répartition de {{ metric.label }} par exercice">
+                                    {% for point in metric.chart.points %}
+                                        <svg class="exercise-analysis__donut" viewBox="0 0 100 116" role="img" aria-label="{{ point.exercise_code }} : {{ point.value|number_format(2, ',', ' ') }} pour cent">
+                                            <circle class="exercise-analysis__donut-track" cx="50" cy="48" r="36"></circle>
+                                            <circle class="exercise-analysis__donut-arc" cx="50" cy="48" r="36" stroke-dasharray="{{ point.arc }} {{ point.circumference }}" transform="rotate(-90 50 48)"></circle>
+                                            <text class="exercise-analysis__donut-value" x="50" y="52">{{ point.value|number_format(1, ',', ' ') }}%</text>
+                                            <text class="exercise-analysis__donut-label" x="50" y="108" title="{{ point.exercise_code }}">{{ point.exercise_code|slice(0, 14) }}</text>
+                                        </svg>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <svg class="exercise-analysis__chart" viewBox="0 0 500 180" role="img" aria-label="Comparaison de {{ metric.label }} entre les exercices sélectionnés">
+                                    <line class="exercise-analysis__chart-axis" x1="30" y1="{{ metric.chart.axis_y }}" x2="480" y2="{{ metric.chart.axis_y }}"></line>
+                                    {% if metric.chart.type == 'line' %}
+                                        <polyline class="exercise-analysis__chart-line" points="{{ metric.chart.polyline_points }}"></polyline>
+                                        {% for point in metric.chart.points %}
+                                            <circle class="exercise-analysis__chart-point" cx="{{ point.x }}" cy="{{ point.y }}" r="4"></circle>
+                                            <text class="exercise-analysis__chart-label" x="{{ point.x }}" y="166" text-anchor="middle" title="{{ point.exercise_code }}">{{ point.exercise_code|slice(0, 12) }}</text>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% for point in metric.chart.points %}
+                                            <rect class="exercise-analysis__chart-bar{% if point.negative %} exercise-analysis__chart-bar--negative{% endif %}" x="{{ point.x }}" y="{{ point.y }}" width="{{ point.width }}" height="{{ point.height }}" rx="3"></rect>
+                                            <text class="exercise-analysis__chart-label" x="{{ point.label_x }}" y="166" text-anchor="middle" title="{{ point.exercise_code }}">{{ point.exercise_code|slice(0, 12) }}</text>
+                                        {% endfor %}
+                                    {% endif %}
+                                </svg>
+                            {% endif %}
+                        </figure>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="entity-table-wrap">
+                <table class="entity-table exercise-analysis__table">
+                    <thead>
+                        <tr><th scope="col">Indicateur</th>{% for exercise in exercises %}<th scope="col">{{ exercise.code }}</th>{% endfor %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for metric in analysis.metrics %}
+                            <tr>
+                                <th scope="row">{{ metric.label }}</th>
+                                {% for exercise in exercises %}
+                                    <td class="exercise-analysis__value">
+                                        {% if metric.values[exercise.id] is defined and metric.values[exercise.id] is not null %}
+                                            {{ metric.values[exercise.id]|number_format(2, ',', ' ') }}{% if metric.unit == 'percent' %} %{% elseif metric.unit == 'ratio' %} ×{% endif %}
+                                        {% else %}
+                                            <span class="exercise-analysis__unavailable" title="Données insuffisantes ou exercice précédent non sélectionné">—</span>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endfor %}
+
+    <p class="exercise-analysis__note">Les indicateurs nécessitant un solde d’ouverture sont calculés uniquement si l’exercice précédent, immédiatement consécutif, fait aussi partie de la sélection. Les résultats ne sont pas enregistrés.</p>
+</section>
+{% endblock %}

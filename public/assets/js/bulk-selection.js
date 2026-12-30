@@ -2,7 +2,8 @@ document.querySelectorAll('[data-bulk-selection]').forEach((container) => {
     const toggle = container.querySelector('[data-selection-toggle]');
     const action = container.querySelector('[data-selection-action]');
     const countLabel = container.querySelector('[data-selection-count]');
-    const table = container.parentElement.querySelector('[data-selection-table]');
+    const table = container.querySelector('[data-selection-table]');
+    const minimum = Math.max(1, Number.parseInt(container.dataset.selectionMinimum || '2', 10) || 2);
 
     if (!toggle || !action || !countLabel || !table) {
         return;
@@ -13,7 +14,7 @@ document.querySelectorAll('[data-bulk-selection]').forEach((container) => {
 
     const updateSelection = () => {
         const selectedCount = table.querySelectorAll('[data-selection-item]:checked').length;
-        const canAnalyze = selectedCount == 2;
+        const canAnalyze = selectedCount >= minimum;
         action.hidden = !canAnalyze;
         action.disabled = !canAnalyze;
         countLabel.textContent = selectedCount > 0
