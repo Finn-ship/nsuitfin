@@ -159,6 +159,43 @@ class MigrateCommandTest extends TestCase
         ], $firstItem->getData());
     }
 
+    public function testAnalysisOptionsMigrationSeedsRequirementsAndMappingsIdempotently(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $root = dirname(__DIR__, 2) . '/migrations/';
+        foreach ([
+            '20261230120000_create_financial_data_requirements.sql',
+            '20261230180000_add_analysis_options.sql',
+        ] as $filename) {
+            $sql = file_get_contents($root . $filename);
+            if ($sql === false) {
+                $this->fail('Unable to read migration: ' . $filename);
+            }
+            foreach ($this->splitSql($sql) as $statement) {
+                $db->exec($statement);
+            }
+        }
+
+        $this->assertSame(38, (int) $db->fetchField('SELECT COUNT(*) FROM financial_data_requirements'));
+        $this->assertSame(4, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_option'));
+        $this->assertSame(47, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data'));
+        $this->assertSame(12, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data WHERE analyse_option_id = 1'));
+        $this->assertSame(13, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data WHERE analyse_option_id = 2'));
+        $this->assertSame(13, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data WHERE analyse_option_id = 3'));
+        $this->assertSame(9, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data WHERE analyse_option_id = 4'));
+
+        $sql = file_get_contents($root . '20261230180000_add_analysis_options.sql');
+        if ($sql === false) {
+            $this->fail('Unable to reread analysis options migration.');
+        }
+        foreach ($this->splitSql($sql) as $statement) {
+            $db->exec($statement);
+        }
+        $this->assertSame(38, (int) $db->fetchField('SELECT COUNT(*) FROM financial_data_requirements'));
+        $this->assertSame(4, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_option'));
+        $this->assertSame(47, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data'));
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {
