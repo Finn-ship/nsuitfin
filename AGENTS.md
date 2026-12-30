@@ -13,6 +13,7 @@
 1. Read **this root file** for boot flow, global principles, DI, config, and “what not to do.”
 2. When editing code under a directory that has its own `AGENTS.md`, **also read that file** before changing or adding files there.
 3. Prefer the **nearest** scoped file for local conventions; root rules still apply (especially no `Flight::` in app layer, no `$_ENV` outside boot).
+4. Read [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) to find the right home for a file or implementation. Update its map and change journal whenever project structure changes.
 
 | If you are working on… | Read |
 |------------------------|------|
@@ -28,6 +29,13 @@
 | Security-sensitive changes | [SECURITY.md](SECURITY.md) |
 
 If a directory has no scoped file yet, follow root rules + Flight docs; do not invent a second layout.
+
+## Project structure journal
+
+- Before adding a new structural area or moving/renaming project files, check [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) and follow its placement map.
+- When a change adds, moves, removes, or reassigns a directory or architectural responsibility, update the document in the same change: revise the current map and add a dated entry to its journal.
+- Keep the journal focused on structural changes. Routine edits inside an existing component do not need an entry.
+- Record what changed, where new work belongs, and any important boundary between components. Keep the map accurate; do not leave obsolete locations listed as current.
 
 ---
 
@@ -59,11 +67,21 @@ public/index.php
 2. **No invented Flight APIs** — grep `vendor/flightphp/core` and use [docs](https://docs.flightphp.com) / MCP. If unsure, check docs.
 3. **No `Flight::` facade in app layer** — controllers, middleware, models, view logic. Inject `flight\Engine` and services. Bootstrap/services may use `Flight::app()`.
 4. **No `$_ENV` / superglobals** outside bootstrap + `App\Utils\Env` / `Config::mergeEnv`. Controllers use `Config` and `$app->request()`.
-5. **Namespaces are `App\…`** — `App\Controller`, `App\Middleware`, `App\Model`, `App\Utils`, `App\Command`.
+5. **Namespaces are `App\…`** — `App\Controller`, `App\Middleware`, `App\Model`, `App\Service`, `App\Utils`, `App\Command`.
 6. **Data path** — **ActiveRecord** for models; **SimplePdo** for connection, migrations, raw SQL.
 7. **Views** — **Twig only** under `app/views/`. `$app->render('name', $data)` maps to Twig.
 8. **Docs teach APIs; this repo teaches layout** — adapt one-file `Flight::` demos into this tree (see README “Flight docs ↔ this skeleton”).
 9. **Security is explicit** — see SECURITY.md; do not weaken headers, leak secrets, or trust client input.
+
+## UI direction and CSS naming
+
+- Treat the Odoo ERP web interface as the visual reference for the application: use a clear business-app shell, persistent navigation, compact but readable data tables, practical cards and forms, consistent spacing, and a restrained palette with purple accents.
+- Keep the interface original to this project. Use our own names, copy, components, and assets; do not reuse Odoo logos or proprietary artwork.
+- Write component CSS class names with BEM: `block`, `block__element`, and `block--modifier` (or `block__element--modifier`), using lowercase kebab-case.
+- Keep each element name directly attached to its block. For example, use `portfolio-card__heading` rather than `portfolio-card__header__heading`.
+- Name classes for the component and its role, not its appearance. Use modifiers for meaningful states or variants, such as `metric-card--negative`.
+- Keep component styles scoped to their BEM classes. Global element selectors may be used for resets and base typography; use `data-*` attributes for JavaScript hooks instead of styling classes as behavior hooks.
+- Example Twig markup: `<article class="metric-card metric-card--negative"><h2 class="metric-card__title">…</h2></article>`.
 
 ---
 
@@ -74,6 +92,7 @@ public/index.php
 | Controllers | `App\Controller\…` → `app/Controller/` |
 | Middleware | `App\Middleware\…` → `app/Middleware/` |
 | Models | `App\Model\…` → `app/Model/` |
+| Services | `App\Service\…` → `app/Service/` |
 | Utils classes | `App\Utils\…` → `app/Utils/` |
 | CLI commands | `App\Command\…` → `app/commands/` (Runway scans this path) |
 | Views | `app/views/*.twig` (not PHP classes) |
@@ -93,6 +112,7 @@ Composer PSR-4: `"App\\": "app/"`. Directory names **must** match case on Linux.
 | Controller | `app/Controller/` | Constructor injection; see scoped AGENTS |
 | Middleware | `app/Middleware/` | `before(array $params)` / optional `after`; attach on group/route |
 | Model | `app/Model/` | Extend `flight\ActiveRecord`; pass SimplePdo |
+| Service | `app/Service/` | Coordinate application operations; inject services and SimplePdo |
 | Migration | `migrations/` | SQLite: `YYYYMMDDHHMMSS_description.sql`; MySQL: `…_description.mysql.sql`; then `php runway migrate` |
 | Config key | sample + ENV_MAP + Config | Literals in `config.php`; secrets in `.env` |
 | View | `app/views/` | Twig; extend `layout.twig` when HTML |

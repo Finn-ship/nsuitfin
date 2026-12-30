@@ -1,0 +1,22 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Exercices — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-page">
+    <a class="exercise-page__back" href="{{ base_url }}entities">← Toutes les entités</a>
+    <header class="exercise-page__header">
+        <div><p class="eyebrow">{{ entity.name }}</p><h1 class="exercise-page__title">Exercices</h1><p class="exercise-page__description">Gérez les périodes comptables de cette entité.</p></div>
+        <a class="button button--primary" href="{{ base_url }}entities/{{ entity.id }}/exercises/create">Ajouter un exercice</a>
+    </header>
+    {% if created %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été créé.</p>{% endif %}
+    {% if updated %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été modifié.</p>{% endif %}
+    {% if exercises is empty %}
+        <section class="entity-empty"><h2 class="entity-empty__title">Aucun exercice</h2><p class="entity-empty__description">Ajoutez le premier exercice de cette entité.</p><a class="button button--primary" href="{{ base_url }}entities/{{ entity.id }}/exercises/create">Créer un exercice</a></section>
+    {% else %}
+        <div class="entity-table-wrap"><table class="entity-table"><thead><tr><th scope="col">Code</th><th scope="col">Date de début</th><th scope="col">Date de fin</th><th scope="col">État</th><th scope="col">Action</th></tr></thead><tbody>
+            {% for exercise in exercises %}<tr><th scope="row">{{ exercise.code }}</th><td>{{ exercise.start_date }}</td><td>{{ exercise.end_date }}</td><td>{% if exercise.archived %}Archivé{% else %}Actif{% endif %}</td><td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/edit">Modifier</a></td></tr>{% endfor %}
+        </tbody></table></div>
+    {% endif %}
+</section>
+{% endblock %}

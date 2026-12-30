@@ -1,6 +1,6 @@
 {
-    "name": "flightphp/skeleton",
-    "description": "A Flight PHP framework skeleton app optimized for AI-assisted and human development",
+    "name": "nsuitfin/financial-analysis",
+    "description": "Financial analysis web application built with Flight PHP and FinanceToolkit",
     "keywords": [
         "microframework",
         "rest",

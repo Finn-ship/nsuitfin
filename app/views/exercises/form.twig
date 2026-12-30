@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{% if editing %}Modifier l’exercice{% else %}Créer un exercice{% endif %} — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-editor">
+    <a class="exercise-editor__back" href="{{ base_url }}entities/{{ entity_id }}/exercises">← Exercices de l’entité</a>
+    <header class="exercise-editor__header"><p class="eyebrow">Gestion des périodes</p><h1 class="exercise-editor__title">{% if editing %}Modifier l’exercice{% else %}Créer un exercice{% endif %}</h1><p class="exercise-editor__description">Définissez le code et la période de l’exercice.</p></header>
+    {% if errors.general is defined %}<p class="entity-notice entity-notice--error" role="alert">{{ errors.general }}</p>{% endif %}
+    <form class="exercise-form" method="post" action="{% if editing %}{{ base_url }}entities/{{ entity_id }}/exercises/{{ exercise_id }}{% else %}{{ base_url }}entities/{{ entity_id }}/exercises{% endif %}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-code">Code</label><input class="exercise-form__input{% if errors.code is defined %} exercise-form__input--invalid{% endif %}" id="exercise-code" name="code" type="text" maxlength="64" value="{{ values.code }}" required>{% if errors.code is defined %}<p class="exercise-form__error" role="alert">{{ errors.code }}</p>{% endif %}</div>
+        <div class="exercise-form__grid">
+            <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-start">Date de début</label><input class="exercise-form__input{% if errors.start_date is defined %} exercise-form__input--invalid{% endif %}" id="exercise-start" name="start_date" type="date" value="{{ values.start_date }}" required>{% if errors.start_date is defined %}<p class="exercise-form__error" role="alert">{{ errors.start_date }}</p>{% endif %}</div>
+            <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-end">Date de fin</label><input class="exercise-form__input{% if errors.end_date is defined %} exercise-form__input--invalid{% endif %}" id="exercise-end" name="end_date" type="date" value="{{ values.end_date }}" required>{% if errors.end_date is defined %}<p class="exercise-form__error" role="alert">{{ errors.end_date }}</p>{% endif %}</div>
+        </div>
+        <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-archived">Archivage</label><select class="exercise-form__input" id="exercise-archived" name="archived"><option value="0"{% if values.archived == 0 %} selected{% endif %}>Actif</option><option value="1"{% if values.archived == 1 %} selected{% endif %}>Archivé</option></select></div>
+        <footer class="exercise-form__footer"><a class="button button--quiet" href="{{ base_url }}entities/{{ entity_id }}/exercises">Annuler</a><button class="button button--primary" type="submit">{% if editing %}Enregistrer les modifications{% else %}Créer l’exercice{% endif %}</button></footer>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Paramètres — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="settings-page">
+    <header class="settings-page__header">
+        <p class="eyebrow">Préférences</p>
+        <h1 class="settings-page__title">Paramètres</h1>
+        <p class="settings-page__description">Gérez votre compte et les réglages de votre espace.</p>
+    </header>
+
+    <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Rubriques des paramètres">
+            <a class="settings-nav__item settings-nav__item--active" href="#account" aria-current="page">Compte utilisateur</a>
+            <span class="settings-nav__item settings-nav__item--disabled" aria-disabled="true">Paramètres métier <small>À venir</small></span>
+        </nav>
+
+        <div class="settings-content" id="account">
+            <section class="settings-card" id="profile">
+                <div class="settings-card__heading">
+                    <div>
+                        <h2 class="settings-card__title">Profil</h2>
+                        <p class="settings-card__description">Modifiez le nom associé à votre compte.</p>
+                    </div>
+                </div>
+                {% if profile_updated %}
+                    <p class="settings-notice settings-notice--success" role="status">Votre profil a été mis à jour.</p>
+                {% endif %}
+                {% if profile_errors.general is defined %}
+                    <p class="settings-notice settings-notice--error" role="alert">{{ profile_errors.general }}</p>
+                {% endif %}
+                <form class="settings-form" method="post" action="{{ base_url }}settings/profile">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                    <div class="settings-form__field">
+                        <label class="settings-form__label" for="full-name">Nom</label>
+                        <input class="settings-form__input{% if profile_errors.full_name is defined %} settings-form__input--invalid{% endif %}" id="full-name" name="full_name" type="text" autocomplete="name" maxlength="120" value="{{ profile_values.full_name is defined ? profile_values.full_name : user.full_name }}" required>
+                        {% if profile_errors.full_name is defined %}<p class="settings-form__error" role="alert">{{ profile_errors.full_name }}</p>{% endif %}
+                    </div>
+                    <div class="settings-form__field">
+                        <span class="settings-form__label">Adresse courriel</span>
+                        <p class="settings-form__readonly">{{ user.email }}</p>
+                    </div>
+                    <div class="settings-form__field">
+                        <span class="settings-form__label">Entreprise</span>
+                        <p class="settings-form__readonly">{{ user.organization_name }}</p>
+                    </div>
+                    <div class="settings-form__actions">
+                        <button class="button button--primary" type="submit">Enregistrer</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="settings-card" id="password">
+                <div class="settings-card__heading">
+                    <div>
+                        <h2 class="settings-card__title">Mot de passe</h2>
+                        <p class="settings-card__description">Confirmez votre mot de passe actuel pour en choisir un nouveau.</p>
+                    </div>
+                </div>
+                {% if password_updated %}
+                    <p class="settings-notice settings-notice--success" role="status">Votre mot de passe a été modifié.</p>
+                {% endif %}
+                {% if password_errors.general is defined %}
+                    <p class="settings-notice settings-notice--error" role="alert">{{ password_errors.general }}</p>
+                {% endif %}
+                <form class="settings-form" method="post" action="{{ base_url }}settings/password">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                    <div class="settings-form__field">
+                        <label class="settings-form__label" for="current-password">Mot de passe actuel</label>
+                        <input class="settings-form__input{% if password_errors.current_password is defined %} settings-form__input--invalid{% endif %}" id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+                        {% if password_errors.current_password is defined %}<p class="settings-form__error" role="alert">{{ password_errors.current_password }}</p>{% endif %}
+                    </div>
+                    <div class="settings-form__field">
+                        <label class="settings-form__label" for="new-password">Nouveau mot de passe</label>
+                        <input class="settings-form__input{% if password_errors.new_password is defined %} settings-form__input--invalid{% endif %}" id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                        <p class="settings-form__hint">12 caractères minimum.</p>
+                        {% if password_errors.new_password is defined %}<p class="settings-form__error" role="alert">{{ password_errors.new_password }}</p>{% endif %}
+                    </div>
+                    <div class="settings-form__field">
+                        <label class="settings-form__label" for="password-confirmation">Confirmer le nouveau mot de passe</label>
+                        <input class="settings-form__input{% if password_errors.password_confirmation is defined %} settings-form__input--invalid{% endif %}" id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                        {% if password_errors.password_confirmation is defined %}<p class="settings-form__error" role="alert">{{ password_errors.password_confirmation }}</p>{% endif %}
+                    </div>
+                    <div class="settings-form__actions">
+                        <button class="button button--primary" type="submit">Modifier le mot de passe</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}

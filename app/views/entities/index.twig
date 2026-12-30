@@ -1,0 +1,52 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Entités — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="entity-page">
+    <header class="entity-page__header">
+        <div>
+            <p class="eyebrow">Configuration de l’espace</p>
+            <h1 class="entity-page__title">Entités</h1>
+            <p class="entity-page__description">Gérez les informations légales et financières de vos entités.</p>
+        </div>
+        <a class="button button--primary" href="{{ base_url }}entities/create">Ajouter une entité</a>
+    </header>
+
+    {% if created %}<p class="entity-notice entity-notice--success" role="status">L’entité a été créée.</p>{% endif %}
+    {% if updated %}<p class="entity-notice entity-notice--success" role="status">L’entité a été modifiée.</p>{% endif %}
+
+    {% if entities is empty %}
+        <section class="entity-empty">
+            <h2 class="entity-empty__title">Aucune entité pour le moment</h2>
+            <p class="entity-empty__description">Ajoutez une entité pour renseigner son activité, ses informations légales et sa devise.</p>
+            <a class="button button--primary" href="{{ base_url }}entities/create">Créer une entité</a>
+        </section>
+    {% else %}
+        <div class="entity-table-wrap">
+            <table class="entity-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Secteur</th>
+                        <th scope="col">Pays</th>
+                        <th scope="col">Devise</th>
+                        <th scope="col"><span class="entity-table__visually-hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entity in entities %}
+                        <tr>
+                            <th scope="row">{{ entity.name }}</th>
+                            <td>{{ entity.sector }}</td>
+                            <td>{{ entity.country }}</td>
+                            <td>{{ entity.currency }}</td>
+                            <td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises">Exercices</a> · <a href="{{ base_url }}entities/{{ entity.id }}/edit">Modifier</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

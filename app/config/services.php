@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -16,6 +16,11 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Service\AuthService;
+use App\Service\AccountSettingsService;
+use App\Service\CsrfToken;
+use App\Service\PasswordHasher;
+use App\Service\EntityService;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -103,11 +108,27 @@ $savePath = $config->get('session.save_path');
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
 }
+if (session_status() === PHP_SESSION_NONE) {
+    session_name('nsuitfin_session');
+    $sessionEnv = strtolower($config->env());
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => $config->baseUrl(),
+        'secure' => !in_array($sessionEnv, ['development', 'local', 'testing'], true),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
 // Defer session start on CLI
 if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$csrfToken = new CsrfToken($session);
+$passwordHasher = new PasswordHasher();
+$twig->addGlobal('csrf_token', $csrfToken->getToken());
+$twig->addGlobal('auth_user_name', $session->get('full_name'));
+$twig->addGlobal('is_authenticated', (int) $session->get('user_id', 0) > 0);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -120,10 +141,15 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    PasswordHasher::class => $passwordHasher,
 ];
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
+    $substitutions[AuthService::class] = new AuthService($db, $session, $passwordHasher);
+    $substitutions[AccountSettingsService::class] = new AccountSettingsService($db, $session, $passwordHasher);
+    $substitutions[EntityService::class] = new EntityService($db);
+    $substitutions[CsrfToken::class] = $csrfToken;
 }
 
 $container = $container->addRule('*', [
@@ -136,6 +162,11 @@ $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+    $container = $container->addRule(AuthService::class, ['shared' => true]);
+    $container = $container->addRule(AccountSettingsService::class, ['shared' => true]);
+    $container = $container->addRule(EntityService::class, ['shared' => true]);
+    $container = $container->addRule(PasswordHasher::class, ['shared' => true]);
+    $container = $container->addRule(CsrfToken::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

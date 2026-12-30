@@ -1,5 +1,4 @@
 /vendor/
-/composer.lock
 /.vscode/
 /.vagrant/
 /.runway-creds.json
@@ -14,3 +13,6 @@
 /phpunit.xml
 /coverage/
 /clover.xml
+/services/FinanceToolkit/.venv/
+/services/FinanceToolkit/__pycache__/
+/services/FinanceToolkit/**/__pycache__/

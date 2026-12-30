@@ -1,0 +1,89 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{% if editing %}Modifier l’entité{% else %}Créer une entité{% endif %} — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="entity-editor">
+    <a class="entity-editor__back" href="{{ base_url }}entities">← Toutes les entités</a>
+    <header class="entity-editor__header">
+        <p class="eyebrow">Configuration de l’espace</p>
+        <h1 class="entity-editor__title">{% if editing %}Modifier l’entité{% else %}Créer une entité{% endif %}</h1>
+        <p class="entity-editor__description">Renseignez les informations générales, légales et financières.</p>
+    </header>
+
+    {% if errors.general is defined %}<p class="entity-notice entity-notice--error" role="alert">{{ errors.general }}</p>{% endif %}
+
+    <form class="entity-form" method="post" action="{% if editing %}{{ base_url }}entities/{{ entity_id }}{% else %}{{ base_url }}entities{% endif %}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <section class="entity-form__section">
+            <div class="entity-form__section-heading">
+                <h2 class="entity-form__section-title">Informations générales</h2>
+                <p class="entity-form__section-description">Identité et activité de l’entité.</p>
+            </div>
+            <div class="entity-form__grid">
+                <div class="entity-form__field entity-form__field--wide">
+                    <label class="entity-form__label" for="entity-name">Nom de l’entité</label>
+                    <input class="entity-form__input{% if errors.name is defined %} entity-form__input--invalid{% endif %}" id="entity-name" name="name" type="text" maxlength="160" value="{{ values.name }}" required>
+                    {% if errors.name is defined %}<p class="entity-form__error" role="alert">{{ errors.name }}</p>{% endif %}
+                </div>
+                <div class="entity-form__field">
+                    <label class="entity-form__label" for="entity-sector">Secteur d’activité</label>
+                    <input class="entity-form__input{% if errors.sector is defined %} entity-form__input--invalid{% endif %}" id="entity-sector" name="sector" type="text" maxlength="120" value="{{ values.sector }}" required>
+                    {% if errors.sector is defined %}<p class="entity-form__error" role="alert">{{ errors.sector }}</p>{% endif %}
+                </div>
+                <div class="entity-form__field">
+                    <label class="entity-form__label" for="legal-form">Forme juridique</label>
+                    <input class="entity-form__input{% if errors.legal_form is defined %} entity-form__input--invalid{% endif %}" id="legal-form" name="legal_form" type="text" maxlength="120" value="{{ values.legal_form }}" placeholder="Ex. SARL, SA, EI" required>
+                    {% if errors.legal_form is defined %}<p class="entity-form__error" role="alert">{{ errors.legal_form }}</p>{% endif %}
+                </div>
+                <div class="entity-form__field entity-form__field--wide">
+                    <label class="entity-form__label" for="entity-address">Adresse</label>
+                    <textarea class="entity-form__input entity-form__input--textarea{% if errors.address is defined %} entity-form__input--invalid{% endif %}" id="entity-address" name="address" rows="3" maxlength="2000" required>{{ values.address }}</textarea>
+                    {% if errors.address is defined %}<p class="entity-form__error" role="alert">{{ errors.address }}</p>{% endif %}
+                </div>
+                <div class="entity-form__field">
+                    <label class="entity-form__label" for="entity-country">Pays</label>
+                    <input class="entity-form__input{% if errors.country is defined %} entity-form__input--invalid{% endif %}" id="entity-country" name="country" type="text" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" placeholder="MG" value="{{ values.country }}" required>
+                    <p class="entity-form__hint">Code pays ISO à deux lettres, par exemple MG.</p>
+                    {% if errors.country is defined %}<p class="entity-form__error" role="alert">{{ errors.country }}</p>{% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="entity-form__section">
+            <div class="entity-form__section-heading">
+                <h2 class="entity-form__section-title">Informations légales</h2>
+                <p class="entity-form__section-description">Les identifiants sont facultatifs.</p>
+            </div>
+            <div class="entity-form__grid">
+                {% for field, label in {'nif': 'NIF', 'stat': 'STAT', 'rcs': 'RCS'} %}
+                    <div class="entity-form__field">
+                        <label class="entity-form__label" for="entity-{{ field }}">{{ label }} <span class="entity-form__optional">Facultatif</span></label>
+                        <input class="entity-form__input{% if errors[field] is defined %} entity-form__input--invalid{% endif %}" id="entity-{{ field }}" name="{{ field }}" type="text" maxlength="64" value="{{ values[field] }}">
+                        {% if errors[field] is defined %}<p class="entity-form__error" role="alert">{{ errors[field] }}</p>{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="entity-form__section">
+            <div class="entity-form__section-heading">
+                <h2 class="entity-form__section-title">Devise principale</h2>
+                <p class="entity-form__section-description">Elle servira de référence pour les données financières de l’entité.</p>
+            </div>
+            <div class="entity-form__field entity-form__field--currency">
+                <label class="entity-form__label" for="entity-currency">Devise</label>
+                <select class="entity-form__input{% if errors.currency is defined %} entity-form__input--invalid{% endif %}" id="entity-currency" name="currency" required>
+                    {% for code, label in currencies %}<option value="{{ code }}"{% if values.currency == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                {% if errors.currency is defined %}<p class="entity-form__error" role="alert">{{ errors.currency }}</p>{% endif %}
+            </div>
+        </section>
+
+        <footer class="entity-form__footer">
+            <a class="button button--quiet" href="{{ base_url }}entities">Annuler</a>
+            <button class="button button--primary" type="submit">{% if editing %}Enregistrer les modifications{% else %}Créer l’entité{% endif %}</button>
+        </footer>
+    </form>
+</section>
+{% endblock %}

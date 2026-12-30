@@ -130,6 +130,35 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testFinancialDataRequirementsMigrationSeedsTheMvpStatements(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $migrationPath = dirname(__DIR__, 2) . '/migrations/20261230120000_create_financial_data_requirements.sql';
+        $sql = file_get_contents($migrationPath);
+        if ($sql === false) {
+            $this->fail('Unable to read financial data requirements migration.');
+        }
+
+        foreach ($this->splitSql($sql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $this->assertSame(27, (int) $db->fetchField('SELECT COUNT(*) FROM financial_data_requirements'));
+        $this->assertSame(14, (int) $db->fetchField("SELECT COUNT(*) FROM financial_data_requirements WHERE type_etat = 'bilan'"));
+        $this->assertSame(9, (int) $db->fetchField("SELECT COUNT(*) FROM financial_data_requirements WHERE type_etat = 'resultat'"));
+        $this->assertSame(4, (int) $db->fetchField("SELECT COUNT(*) FROM financial_data_requirements WHERE type_etat = 'flux_tresorerie'"));
+
+        $firstItem = $db->fetchRow('SELECT id, code, libelle, libelle_moteur, type_etat FROM financial_data_requirements WHERE code = ?', ['B1']);
+        $this->assertNotNull($firstItem);
+        $this->assertSame([
+            'id' => 1,
+            'code' => 'B1',
+            'libelle' => 'Total de l’actif',
+            'libelle_moteur' => 'Total Assets',
+            'type_etat' => 'bilan',
+        ], $firstItem->getData());
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {

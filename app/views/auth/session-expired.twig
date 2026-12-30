@@ -1,0 +1,12 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Session expirée — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="message-card">
+    <p class="eyebrow">Sécurité de votre compte</p>
+    <h1 class="message-card__title">Votre session a expiré.</h1>
+    <p class="message-card__description">Rechargez la page, puis réessayez.</p>
+    <a class="button button--primary" href="{{ base_url }}login">Retour à la connexion</a>
+</section>
+{% endblock %}

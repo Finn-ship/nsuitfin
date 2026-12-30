@@ -1,0 +1,36 @@
+CREATE TABLE IF NOT EXISTS financial_data_requirements (
+    id INTEGER PRIMARY KEY,
+    code VARCHAR(8) NOT NULL UNIQUE,
+    libelle VARCHAR(160) NOT NULL,
+    libelle_moteur VARCHAR(160) NOT NULL,
+    type_etat VARCHAR(32) NOT NULL
+);
+
+INSERT INTO financial_data_requirements (id, code, libelle, libelle_moteur, type_etat) VALUES
+    (1, 'B1', 'Total de l’actif', 'Total Assets', 'bilan'),
+    (2, 'B2', 'Actif courant', 'Total Current Assets', 'bilan'),
+    (3, 'B3', 'Trésorerie et équivalents de trésorerie', 'Cash and Cash Equivalents', 'bilan'),
+    (4, 'B4', 'Créances clients', 'Accounts Receivable', 'bilan'),
+    (5, 'B5', 'Stocks', 'Inventory', 'bilan'),
+    (6, 'B6', 'Actifs immobilisés', 'Fixed Assets', 'bilan'),
+    (7, 'B7', 'Total des passifs', 'Total Liabilities', 'bilan'),
+    (8, 'B8', 'Passifs courants', 'Total Current Liabilities', 'bilan'),
+    (9, 'B9', 'Dettes fournisseurs', 'Accounts Payable', 'bilan'),
+    (10, 'B10', 'Dettes à long terme', 'Long Term Debt', 'bilan'),
+    (11, 'B11', 'Total des capitaux propres', 'Total Equity', 'bilan'),
+    (12, 'B12', 'Capital social', 'Common Stock', 'bilan'),
+    (13, 'B13', 'Résultats non distribués', 'Retained Earnings', 'bilan'),
+    (14, 'B14', 'Total passifs et capitaux propres', 'Total Liabilities and Equity', 'bilan'),
+    (15, 'R1', 'Chiffre d’affaires', 'Revenue', 'resultat'),
+    (16, 'R2', 'Coût des ventes', 'Cost of Goods Sold', 'resultat'),
+    (17, 'R3', 'Marge brute', 'Gross Profit', 'resultat'),
+    (18, 'R4', 'Charges d’exploitation', 'Operating Expenses', 'resultat'),
+    (19, 'R5', 'EBE (EBITDA)', 'EBITDA', 'resultat'),
+    (20, 'R6', 'Résultat d’exploitation', 'Operating Income', 'resultat'),
+    (21, 'R7', 'Charges d’intérêts', 'Interest Expense', 'resultat'),
+    (22, 'R8', 'Résultat avant impôt', 'Income Before Tax', 'resultat'),
+    (23, 'R9', 'Résultat net', 'Net Income', 'resultat'),
+    (24, 'F1', 'Flux de trésorerie liés aux activités opérationnelles', 'Cash Flow from Operations', 'flux_tresorerie'),
+    (25, 'F2', 'Flux de trésorerie liés aux activités d’investissement', 'Cash Flow from Investing', 'flux_tresorerie'),
+    (26, 'F3', 'Flux de trésorerie liés aux activités de financement', 'Cash Flow from Financing', 'flux_tresorerie'),
+    (27, 'F4', 'Variation nette de trésorerie', 'Net Change in Cash', 'flux_tresorerie');

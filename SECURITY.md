@@ -80,7 +80,13 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Prefer **`flightphp/session`** (already wired) over raw `$_SESSION`.
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
-- CSRF protection is **not** shipped by default in this minimal skeleton — if you add cookie-session form POSTs that change state, add CSRF (or equivalent) and document it; see Flight security docs.
+- All cookie-session form POSTs that change state must validate CSRF (or equivalent) server-side; see Flight security docs.
+- Nsuitfin's account forms use session-backed CSRF tokens. Keep state-changing authentication actions on POST and validate the token server-side.
+- The session cookie is HttpOnly and SameSite=Lax; Secure is enabled outside local development. Rotate the session ID after registration and login, and clear it on logout.
+- The authenticated session carries both `user_id` and `organization_id`. Every future query for customer-owned records must scope the record to that session's organization on the server; never accept the tenant ID from a form as authority.
+- The initial registration creates an organization and its first owner account without email confirmation. Login failures use a generic credential error.
+- Password changes must verify the current password, validate CSRF, and rotate the session ID. Do not add a forgotten-password or reset flow until explicitly requested.
+- Profile and password updates must scope SQL by both the authenticated `user_id` and `organization_id`; only the profile name is editable in the first settings version.
 
 ---
 
@@ -107,3 +113,8 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Flight security: https://docs.flightphp.com/en/v3/learn/security  
 - Project conventions: [AGENTS.md](AGENTS.md)  
 - Human setup: [README.md](README.md)
+
+## Entity ownership
+
+- Entity queries and updates must include both the authenticated `user_id` and `organization_id`. Never trust owner or organization identifiers submitted by a form.
+- Entity creation and updates require a valid session-backed CSRF token.
