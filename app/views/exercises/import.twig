@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Importer les données — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-import">
+    <a class="exercise-import__back" href="{{ base_url }}entities/{{ entity_id }}/exercises">← Retour aux exercices</a>
+    <header class="exercise-import__header">
+        <p class="eyebrow">{{ entity_name }} · Exercice {{ exercise_code }}</p>
+        <h1 class="exercise-import__title">Importer les données</h1>
+        <p class="exercise-import__description">Importez les montants financiers associés à cet exercice.</p>
+    </header>
+
+    {% if error %}<p class="entity-notice entity-notice--error" role="alert">{{ error }}</p>{% endif %}
+
+    <form class="exercise-import-form" method="post" enctype="multipart/form-data" action="{{ base_url }}entities/{{ entity_id }}/exercises/{{ exercise_id }}/import">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div class="exercise-import-form__field">
+            <label class="exercise-import-form__label" for="exercise-import-file">Fichier CSV ou Excel (.xlsx)</label>
+            <input class="exercise-import-form__input" id="exercise-import-file" name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+            <p class="exercise-import-form__hint">Taille maximale : 5 Mo. La première ligne doit contenir les colonnes ci-dessous, dans cet ordre.</p>
+        </div>
+        <div class="exercise-import-form__columns" aria-label="Colonnes requises">
+            <code>code_rubrique</code><code>libelle</code><code>nom_entite</code><code>code_exercice</code><code>montant</code>
+        </div>
+        <p class="exercise-import-form__hint">Chaque ligne doit être complète. Le nom de l’entité et le code exercice doivent correspondre à la cible de cet import. Les montants existants pour les rubriques importées seront mis à jour.</p>
+        <footer class="exercise-import-form__footer">
+            <a class="button button--quiet" href="{{ base_url }}entities/{{ entity_id }}/exercises">Annuler</a>
+            <button class="button button--primary" type="submit">Vérifier et importer</button>
+        </footer>
+    </form>
+</section>
+{% endblock %}

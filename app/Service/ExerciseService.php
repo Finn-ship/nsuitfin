@@ -6,6 +6,7 @@ namespace App\Service;
 
 use flight\database\SimplePdo;
 use flight\util\Collection;
+use Throwable;
 
 final class ExerciseService
 {
@@ -17,24 +18,51 @@ final class ExerciseService
         $this->db = $db;
     }
 
-    /** @param array{code:string,start_date:string,end_date:string,archived:int} $data */
-    public function create(int $entityId, array $data): int
+    /**
+     * @param array{code:string,start_date:string,end_date:string,archived:int} $data
+     * @param array<int,int> $requiredOptionIds
+     */
+    public function create(int $entityId, array $data, array $requiredOptionIds = []): int
     {
-        $this->db->runQuery(
-            'INSERT INTO exercises (entity_id, code, start_date, end_date, archived) VALUES (?, ?, ?, ?, ?)',
-            [$entityId, $data['code'], $data['start_date'], $data['end_date'], $data['archived']]
-        );
-        return (int) $this->db->lastInsertId();
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery(
+                'INSERT INTO exercises (entity_id, code, start_date, end_date, archived) VALUES (?, ?, ?, ?, ?)',
+                [$entityId, $data['code'], $data['start_date'], $data['end_date'], $data['archived']]
+            );
+            $id = (int) $this->db->lastInsertId();
+            $this->syncAnalysisOptions($id, $requiredOptionIds);
+            $this->db->commit();
+            return $id;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $exception;
+        }
     }
 
-    /** @param array{code:string,start_date:string,end_date:string,archived:int} $data */
-    public function update(int $id, int $entityId, array $data): bool
+    /**
+     * @param array{code:string,start_date:string,end_date:string,archived:int} $data
+     * @param array<int,int> $requiredOptionIds
+     */
+    public function update(int $id, int $entityId, array $data, array $requiredOptionIds = []): bool
     {
-        $statement = $this->db->runQuery(
-            'UPDATE exercises SET code = ?, start_date = ?, end_date = ?, archived = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND entity_id = ?',
-            [$data['code'], $data['start_date'], $data['end_date'], $data['archived'], $id, $entityId]
-        );
-        return $statement->rowCount() > 0 || $this->find($id, $entityId) !== null;
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->runQuery(
+                'UPDATE exercises SET code = ?, start_date = ?, end_date = ?, archived = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND entity_id = ?',
+                [$data['code'], $data['start_date'], $data['end_date'], $data['archived'], $id, $entityId]
+            );
+            if ($statement->rowCount() === 0 && $this->find($id, $entityId) === null) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->syncAnalysisOptions($id, $requiredOptionIds);
+            $this->db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $exception;
+        }
     }
 
     /** @return array<string,mixed>|null */
@@ -68,5 +96,76 @@ final class ExerciseService
             $params[] = $exceptId;
         }
         return $this->db->fetchRow($sql, $params) !== null;
+    }
+
+    /** @return array<int,array{id:int,libelle:string,requis:int}> */
+    public function listAnalysisOptions(?int $exerciseId = null): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT ao.id, ao.libelle, COALESCE(eao.requis, 0) AS requis '
+            . 'FROM analyse_option ao LEFT JOIN exercice_analyse_option eao '
+            . 'ON eao.analyse_option_id = ao.id AND eao.exercice_id = ? ORDER BY ao.id ASC',
+            [$exerciseId]
+        );
+        $result = [];
+        foreach ($rows as $row) {
+            $data = $row instanceof Collection ? $row->getData() : (is_array($row) ? $row : []);
+            if ($data !== []) {
+                $result[] = ['id' => (int) $data['id'], 'libelle' => (string) $data['libelle'], 'requis' => (int) $data['requis']];
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<int,int> $optionIds
+     * @return array<int,array{id:int,code:string,libelle:string,libelle_moteur:string,type_etat:string}>
+     */
+    public function listRequiredFinancialData(array $optionIds): array
+    {
+        $optionIds = array_values(array_unique(array_filter($optionIds, static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($optionIds === []) return [];
+
+        $placeholders = implode(', ', array_fill(0, count($optionIds), '?'));
+        $rows = $this->db->fetchAll(
+            'SELECT DISTINCT fdr.id, fdr.code, fdr.libelle, fdr.libelle_moteur, fdr.type_etat '
+            . 'FROM analyse_financial_data afd '
+            . 'INNER JOIN financial_data_requirements fdr ON fdr.id = afd.financial_data_requirements_id '
+            . 'WHERE afd.analyse_option_id IN (' . $placeholders . ') ORDER BY fdr.type_etat ASC, fdr.code ASC',
+            $optionIds
+        );
+        $result = [];
+        foreach ($rows as $row) {
+            $data = $row instanceof Collection ? $row->getData() : (is_array($row) ? $row : []);
+            if ($data !== []) {
+                $result[] = [
+                    'id' => (int) $data['id'],
+                    'code' => (string) $data['code'],
+                    'libelle' => (string) $data['libelle'],
+                    'libelle_moteur' => (string) $data['libelle_moteur'],
+                    'type_etat' => (string) $data['type_etat'],
+                ];
+            }
+        }
+        return $result;
+    }
+
+    /** @param array<int,int> $requiredOptionIds */
+    private function syncAnalysisOptions(int $exerciseId, array $requiredOptionIds): void
+    {
+        $required = array_fill_keys($requiredOptionIds, true);
+        $this->db->runQuery('DELETE FROM exercice_analyse_option WHERE exercice_id = ?', [$exerciseId]);
+        $options = $this->db->fetchAll('SELECT id FROM analyse_option ORDER BY id ASC');
+        foreach ($options as $option) {
+            $data = $option instanceof Collection ? $option->getData() : (is_array($option) ? $option : []);
+            if (!isset($data['id'])) continue;
+            $optionId = (int) $data['id'];
+            $this->db->runQuery(
+                'INSERT INTO exercice_analyse_option (exercice_id, analyse_option_id, requis) VALUES (?, ?, ?)',
+                [$exerciseId, $optionId, isset($required[$optionId]) ? 1 : 0]
+            );
+        }
     }
 }

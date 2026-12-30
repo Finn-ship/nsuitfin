@@ -7,8 +7,12 @@ namespace App\Controller;
 use App\Service\AuthService;
 use App\Service\CsrfToken;
 use App\Service\EntityService;
+use App\Service\ExerciseImportService;
 use App\Service\ExerciseService;
+use App\Service\ExerciseTemplateService;
 use flight\Engine;
+use flight\net\UploadedFile;
+use InvalidArgumentException;
 use PDOException;
 
 final class ExerciseController
@@ -17,14 +21,18 @@ final class ExerciseController
     /** @var AuthService */ private $auth;
     /** @var EntityService */ private $entities;
     /** @var ExerciseService */ private $exercises;
+    /** @var ExerciseImportService */ private $imports;
+    /** @var ExerciseTemplateService */ private $templates;
     /** @var CsrfToken */ private $csrf;
 
-    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, CsrfToken $csrf)
+    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, ExerciseImportService $imports, ExerciseTemplateService $templates, CsrfToken $csrf)
     {
         $this->app = $app;
         $this->auth = $auth;
         $this->entities = $entities;
         $this->exercises = $exercises;
+        $this->imports = $imports;
+        $this->templates = $templates;
         $this->csrf = $csrf;
     }
 
@@ -34,14 +42,35 @@ final class ExerciseController
         $context = $this->context((int) $entityId);
         if ($context === null) return;
         $query = $this->app->request()->query->getData();
-        $this->app->render('exercises/index', ['entity' => $context['entity'], 'exercises' => $this->exercises->listForEntity((int) $entityId), 'created' => ($query['created'] ?? null) === '1', 'updated' => ($query['updated'] ?? null) === '1']);
+        $this->app->render('exercises/index', ['entity' => $context['entity'], 'exercises' => $this->exercises->listForEntity((int) $entityId), 'created' => ($query['created'] ?? null) === '1', 'updated' => ($query['updated'] ?? null) === '1', 'imported' => isset($query['imported']) ? max(0, (int) $query['imported']) : null]);
     }
 
     /** @param string|int $entityId */
     public function createForm($entityId): void
     {
         if ($this->context((int) $entityId) === null) return;
-        $this->renderForm((int) $entityId, $this->emptyValues(), [], false);
+        $this->renderForm((int) $entityId, $this->emptyValues(), [], false, 200, null, $this->queryOptionIds());
+    }
+
+    /** @param string|int $entityId */
+    public function requirements($entityId): void
+    {
+        $entityId = (int) $entityId;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $optionIds = $this->queryOptionIds();
+        $options = $this->exercises->listAnalysisOptions();
+        $selectedOptions = [];
+        foreach ($options as $option) {
+            if (in_array($option['id'], $optionIds, true)) $selectedOptions[] = $option;
+        }
+        $query = http_build_query(['analyse_options' => $optionIds], '', '&', PHP_QUERY_RFC3986);
+        $this->app->render('exercises/requirements', [
+            'entity' => $context['entity'],
+            'selected_options' => $selectedOptions,
+            'requirements' => $this->exercises->listRequiredFinancialData($optionIds),
+            'return_url' => 'entities/' . $entityId . '/exercises/create' . ($query === '' ? '' : '?' . $query),
+        ]);
     }
 
     /** @param string|int $entityId */
@@ -52,10 +81,11 @@ final class ExerciseController
         if (!$this->validCsrf()) { $this->renderForm($entityId, $this->emptyValues(), ['general' => 'Votre session a expiré. Rechargez le formulaire puis réessayez.'], false, 419); return; }
         [$values, $errors] = $this->validate($entityId);
         /** @var array{code:string,start_date:string,end_date:string,archived:int} $values */
-        if ($errors !== []) { $this->renderForm($entityId, $values, $errors, false); return; }
-        try { $this->exercises->create($entityId, $values); }
-        catch (PDOException $exception) { $this->renderForm($entityId, $values, ['code' => 'Ce code est déjà utilisé pour cette entité.'], false); return; }
-        $this->app->redirect('entities/' . $entityId . '/exercises?created=1');
+        $requiredOptionIds = $this->submittedOptionIds();
+        if ($errors !== []) { $this->renderForm($entityId, $values, $errors, false, 200, null, $requiredOptionIds); return; }
+        try { $this->exercises->create($entityId, $values, $requiredOptionIds); }
+        catch (PDOException $exception) { $this->renderForm($entityId, $values, ['code' => 'Ce code est déjà utilisé pour cette entité.'], false, 200, null, $requiredOptionIds); return; }
+        $this->app->redirect('/entities/' . $entityId . '/exercises?created=1');
     }
 
     /**
@@ -67,7 +97,7 @@ final class ExerciseController
         $entityId = (int) $entityId;
         if ($this->context($entityId) === null) return;
         $exercise = $this->exercises->find((int) $id, $entityId);
-        if ($exercise === null) { $this->notFound(); return; }
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
         $this->renderForm($entityId, $this->formValues($exercise), [], true, 200, (int) $id);
     }
 
@@ -80,23 +110,112 @@ final class ExerciseController
         $entityId = (int) $entityId; $id = (int) $id;
         if ($this->context($entityId) === null) return;
         $exercise = $this->exercises->find($id, $entityId);
-        if ($exercise === null) { $this->notFound(); return; }
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
         if (!$this->validCsrf()) { $this->renderForm($entityId, $this->formValues($exercise), ['general' => 'Votre session a expiré. Rechargez le formulaire puis réessayez.'], true, 419, $id); return; }
         [$values, $errors] = $this->validate($entityId, $id);
         /** @var array{code:string,start_date:string,end_date:string,archived:int} $values */
-        if ($errors !== []) { $this->renderForm($entityId, $values, $errors, true, 200, $id); return; }
-        try { if (!$this->exercises->update($id, $entityId, $values)) { $this->notFound(); return; } }
-        catch (PDOException $exception) { $this->renderForm($entityId, $values, ['code' => 'Ce code est déjà utilisé pour cette entité.'], true, 200, $id); return; }
-        $this->app->redirect('entities/' . $entityId . '/exercises?updated=1');
+        $requiredOptionIds = $this->submittedOptionIds();
+        if ($errors !== []) { $this->renderForm($entityId, $values, $errors, true, 200, $id, $requiredOptionIds); return; }
+        try { if (!$this->exercises->update($id, $entityId, $values, $requiredOptionIds)) { $this->notFound(); return; } }
+        catch (PDOException $exception) { $this->renderForm($entityId, $values, ['code' => 'Ce code est déjà utilisé pour cette entité.'], true, 200, $id, $requiredOptionIds); return; }
+        $this->app->redirect('/entities/' . $entityId . '/exercises?updated=1');
+    }
+
+    /**
+     * @param string|int $entityId
+     * @param string|int $id
+     */
+    public function importForm($entityId, $id): void
+    {
+        $entityId = (int) $entityId;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $exercise = $this->exercises->find((int) $id, $entityId);
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
+        $this->renderImportForm($entityId, (int) $id, (string) $context['entity']['name'], (string) $exercise['code'], null);
+    }
+
+    /**
+     * @param string|int $entityId
+     * @param string|int $id
+     */
+    public function import($entityId, $id): void
+    {
+        $entityId = (int) $entityId;
+        $id = (int) $id;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $exercise = $this->exercises->find($id, $entityId);
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
+        $entityName = (string) $context['entity']['name'];
+        $exerciseCode = (string) $exercise['code'];
+
+        if (!$this->validCsrf()) {
+            $this->renderImportForm($entityId, $id, $entityName, $exerciseCode, 'Votre session a expiré. Rechargez le formulaire puis réessayez.', 419);
+            return;
+        }
+        $files = $this->app->request()->getUploadedFiles();
+        $file = $files['file'] ?? null;
+        if (!$file instanceof UploadedFile || $file->getError() !== UPLOAD_ERR_OK) {
+            $this->renderImportForm($entityId, $id, $entityName, $exerciseCode, 'Sélectionnez un fichier CSV ou Excel (.xlsx) valide.');
+            return;
+        }
+        $extension = strtolower((string) pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
+        if ($extension !== 'csv' && $extension !== 'xlsx') {
+            $this->renderImportForm($entityId, $id, $entityName, $exerciseCode, 'Le format accepté est CSV ou Excel .xlsx.');
+            return;
+        }
+
+        try {
+            $count = $this->imports->importFile($file->getTempName(), $extension, $id, $entityId);
+        } catch (InvalidArgumentException $exception) {
+            $this->renderImportForm($entityId, $id, $entityName, $exerciseCode, $exception->getMessage());
+            return;
+        } catch (PDOException $exception) {
+            $this->renderImportForm($entityId, $id, $entityName, $exerciseCode, 'Une erreur est survenue pendant l’enregistrement des données.');
+            return;
+        }
+        $this->app->redirect('/entities/' . $entityId . '/exercises?imported=' . $count);
+    }
+
+    /**
+     * @param string|int $entityId
+     * @param string|int $id
+     */
+    public function template($entityId, $id, string $format): void
+    {
+        $entityId = (int) $entityId;
+        $context = $this->context($entityId);
+        if ($context === null) return;
+        $exercise = $this->exercises->find((int) $id, $entityId);
+        if ($exercise === null) { $this->notFound('L’exercice demandé est introuvable pour cette entité.'); return; }
+
+        $rows = $this->templates->rows((int) $id, $entityId);
+        if ($format === 'csv') {
+            $content = $this->templates->csv($rows);
+            $contentType = 'text/csv; charset=UTF-8';
+        } elseif ($format === 'xlsx') {
+            $content = $this->templates->xlsx($rows);
+            $contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        } else {
+            $this->renderNotFound('Le format « ' . $format . ' » est incorrect. Choisissez csv ou xlsx.', 400);
+            return;
+        }
+
+        $response = $this->app->response();
+        $response->header('Content-Type', $contentType);
+        $response->header('Content-Disposition', 'attachment; filename="exercice-' . (int) $id . '-rubriques.' . $format . '"');
+        $response->header('X-Content-Type-Options', 'nosniff');
+        $response->write($content);
     }
 
     /** @return array<string,mixed>|null */
     private function context(int $entityId): ?array
     {
         $user = $this->auth->currentUser();
-        if ($user === null) { $this->app->redirect('login'); return null; }
+        if ($user === null) { $this->app->redirect('/login'); return null; }
         $entity = $this->entities->findForUser($entityId, (int) $user['id'], (int) $user['organization_id']);
-        if ($entity === null) { $this->notFound(); return null; }
+        if ($entity === null) { $this->notFound('L’entité demandée est introuvable ou inaccessible.'); return null; }
         return ['entity' => $entity];
     }
 
@@ -128,13 +247,69 @@ final class ExerciseController
     /**
      * @param array{code:string,start_date:string,end_date:string,archived:int} $values
      * @param array<string,string> $errors
+     * @param array<int,int>|null $selectedOptionIds
      */
-    private function renderForm(int $entityId, array $values, array $errors, bool $editing, int $status = 200, ?int $id = null): void
+    private function renderForm(int $entityId, array $values, array $errors, bool $editing, int $status = 200, ?int $id = null, ?array $selectedOptionIds = null): void
     {
         $this->app->response()->status($status);
-        $this->app->render('exercises/form', ['entity_id' => $entityId, 'exercise_id' => $id, 'values' => $values, 'errors' => $errors, 'editing' => $editing]);
+        $options = $this->exercises->listAnalysisOptions($editing ? $id : null);
+        if ($selectedOptionIds !== null) {
+            $selected = array_fill_keys($selectedOptionIds, true);
+            foreach ($options as &$option) {
+                $option['requis'] = isset($selected[$option['id']]) ? 1 : 0;
+            }
+            unset($option);
+        }
+        $this->app->render('exercises/form', ['entity_id' => $entityId, 'exercise_id' => $id, 'values' => $values, 'errors' => $errors, 'editing' => $editing, 'analysis_options' => $options]);
+    }
+
+    private function renderImportForm(int $entityId, int $id, string $entityName, string $exerciseCode, ?string $error, int $status = 200): void
+    {
+        $this->app->response()->status($status);
+        $this->app->render('exercises/import', [
+            'entity_id' => $entityId,
+            'exercise_id' => $id,
+            'entity_name' => $entityName,
+            'exercise_code' => $exerciseCode,
+            'error' => $error,
+        ]);
+    }
+
+    /** @return array<int,int> */
+    private function submittedOptionIds(): array
+    {
+        $data = $this->app->request()->data->getData();
+        $submitted = $data['analyse_options'] ?? [];
+        if (!is_array($submitted)) return [];
+        $ids = [];
+        foreach ($submitted as $value) {
+            if ((is_string($value) || is_int($value)) && ctype_digit((string) $value)) $ids[] = (int) $value;
+        }
+        return array_values(array_unique($ids));
+    }
+
+    /** @return array<int,int> */
+    private function queryOptionIds(): array
+    {
+        $query = $this->app->request()->query->getData();
+        $submitted = $query['analyse_options'] ?? [];
+        if (!is_array($submitted)) return [];
+        $ids = [];
+        foreach ($submitted as $value) {
+            if ((is_string($value) || is_int($value)) && ctype_digit((string) $value)) $ids[] = (int) $value;
+        }
+        return array_values(array_unique($ids));
     }
     private function post(string $key): string { $value = $this->app->request()->data->{$key} ?? ''; return is_string($value) ? trim($value) : ''; }
     private function validCsrf(): bool { return $this->csrf->isValid($this->post('_csrf')); }
-    private function notFound(): void { $this->app->response()->status(404); $this->app->render('entities/not-found', []); }
+    private function notFound(string $message = 'La ressource demandée est introuvable.'): void
+    {
+        $this->renderNotFound($message, 404);
+    }
+
+    private function renderNotFound(string $message, int $status): void
+    {
+        $this->app->response()->status($status);
+        $this->app->render('entities/not-found', ['message' => $message]);
+    }
 }

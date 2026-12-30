@@ -64,6 +64,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Bootstrap also sets **`flight.allow_method_override` to `false`**. Only re-enable it if you need HTML forms to spoof `PUT`/`DELETE` via `_method`.
 - For JSON APIs, do not reflect unsanitized input into HTML elsewhere without escaping.
 - Validate and authorize **server-side**; never trust client-only checks.
+- Spreadsheet imports must enforce CSRF, validate the file structure and every row before writing, cap both upload and decompressed workbook size, and parse the temporary upload without storing it in the web root.
 
 ---
 

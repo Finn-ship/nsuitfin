@@ -1,11 +1,12 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Entité introuvable — Nsuitfin{% endblock %}
+{% block title %}Ressource introuvable — Nsuitfin{% endblock %}
 
 {% block body %}
 <section class="entity-empty">
     <p class="eyebrow">Entités</p>
-    <h1 class="entity-empty__title">Cette entité est introuvable</h1>
+    <h1 class="entity-empty__title">Ressource introuvable</h1>
+    <p class="entity-empty__description">{{ message|default('La ressource demandée est introuvable.') }}</p>
     <p class="entity-empty__description">Elle n’existe pas ou ne fait pas partie de votre espace.</p>
     <a class="button button--primary" href="{{ base_url }}entities">Retour aux entités</a>
 </section>

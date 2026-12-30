@@ -1,0 +1,34 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Rubriques à préparer — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="exercise-requirements">
+    <a class="exercise-requirements__back" href="{{ base_url }}{{ return_url }}">← Retour au formulaire de création</a>
+    <header class="exercise-requirements__header">
+        <p class="eyebrow">{{ entity.name }}</p>
+        <h1 class="exercise-requirements__title">Rubriques à préparer</h1>
+        <p class="exercise-requirements__description">Ces données sont nécessaires aux analyses sélectionnées pour cet exercice.</p>
+    </header>
+
+    {% if selected_options is empty %}
+        <p class="entity-notice entity-notice--error" role="status">Aucune analyse n’a été sélectionnée. Retournez au formulaire et cochez au moins une analyse.</p>
+    {% else %}
+        <div class="exercise-requirements__options">
+            <span class="exercise-requirements__label">Analyses sélectionnées</span>
+            {% for option in selected_options %}<span class="exercise-requirements__badge">{{ option.libelle|capitalize }}</span>{% endfor %}
+        </div>
+        {% if requirements is empty %}
+            <section class="entity-empty"><h2 class="entity-empty__title">Aucune rubrique associée</h2><p class="entity-empty__description">Aucune donnée financière n’est configurée pour ces analyses.</p></section>
+        {% else %}
+            <p class="exercise-requirements__count">{{ requirements|length }} rubriques à préparer</p>
+            <div class="entity-table-wrap">
+                <table class="entity-table">
+                    <thead><tr><th scope="col">Code</th><th scope="col">Rubrique</th><th scope="col">État financier</th><th scope="col">Libellé moteur</th></tr></thead>
+                    <tbody>{% for item in requirements %}<tr><th scope="row">{{ item.code }}</th><td>{{ item.libelle }}</td><td>{{ item.type_etat|replace({'_': ' '})|capitalize }}</td><td>{{ item.libelle_moteur }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

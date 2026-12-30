@@ -40,7 +40,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/entities/@id:[0-9]+', [EntityController::class, 'update']);
         $router->get('/entities/@entityId:[0-9]+/exercises', [ExerciseController::class, 'index']);
         $router->get('/entities/@entityId:[0-9]+/exercises/create', [ExerciseController::class, 'createForm']);
+        $router->get('/entities/@entityId:[0-9]+/exercises/requirements', [ExerciseController::class, 'requirements']);
         $router->post('/entities/@entityId:[0-9]+/exercises', [ExerciseController::class, 'store']);
+        $router->get('/entities/@entityId:[0-9]+/exercises/@id:[0-9]+/import', [ExerciseController::class, 'importForm']);
+        $router->post('/entities/@entityId:[0-9]+/exercises/@id:[0-9]+/import', [ExerciseController::class, 'import']);
+        $router->get('/entities/@entityId:[0-9]+/exercises/@id:[0-9]+/template/@format:[a-zA-Z0-9]+', [ExerciseController::class, 'template']);
         $router->get('/entities/@entityId:[0-9]+/exercises/@id:[0-9]+/edit', [ExerciseController::class, 'edit']);
         $router->post('/entities/@entityId:[0-9]+/exercises/@id:[0-9]+', [ExerciseController::class, 'update']);
 

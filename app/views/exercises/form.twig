@@ -2,6 +2,8 @@
 
 {% block title %}{% if editing %}Modifier l’exercice{% else %}Créer un exercice{% endif %} — Nsuitfin{% endblock %}
 
+{% block head %}{% if not editing %}<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/exercise-form.js" defer></script>{% endif %}{% endblock %}
+
 {% block body %}
 <section class="exercise-editor">
     <a class="exercise-editor__back" href="{{ base_url }}entities/{{ entity_id }}/exercises">← Exercices de l’entité</a>
@@ -15,6 +17,16 @@
             <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-end">Date de fin</label><input class="exercise-form__input{% if errors.end_date is defined %} exercise-form__input--invalid{% endif %}" id="exercise-end" name="end_date" type="date" value="{{ values.end_date }}" required>{% if errors.end_date is defined %}<p class="exercise-form__error" role="alert">{{ errors.end_date }}</p>{% endif %}</div>
         </div>
         <div class="exercise-form__field"><label class="exercise-form__label" for="exercise-archived">Archivage</label><select class="exercise-form__input" id="exercise-archived" name="archived"><option value="0"{% if values.archived == 0 %} selected{% endif %}>Actif</option><option value="1"{% if values.archived == 1 %} selected{% endif %}>Archivé</option></select></div>
+        <fieldset class="exercise-form__options">
+            <legend class="exercise-form__label">Analyses à effectuer</legend>
+            <p class="exercise-form__description">Sélectionnez les analyses requises pour cet exercice.</p>
+            {% for option in analysis_options %}
+                <label class="exercise-form__option"><input class="exercise-form__checkbox" type="checkbox" name="analyse_options[]" value="{{ option.id }}"{% if option.requis == 1 %} checked{% endif %}><span>{{ option.libelle|capitalize }}</span></label>
+            {% else %}
+                <p class="exercise-form__description">Aucune option d’analyse n’est disponible.</p>
+            {% endfor %}
+        </fieldset>
+        {% if not editing %}<a class="button button--quiet exercise-form__information" data-exercise-requirements-link data-base-href="{{ base_url }}entities/{{ entity_id }}/exercises/requirements" href="{{ base_url }}entities/{{ entity_id }}/exercises/requirements"><span aria-hidden="true">ⓘ</span> Voir les rubriques à préparer</a>{% endif %}
         <footer class="exercise-form__footer"><a class="button button--quiet" href="{{ base_url }}entities/{{ entity_id }}/exercises">Annuler</a><button class="button button--primary" type="submit">{% if editing %}Enregistrer les modifications{% else %}Créer l’exercice{% endif %}</button></footer>
     </form>
 </section>

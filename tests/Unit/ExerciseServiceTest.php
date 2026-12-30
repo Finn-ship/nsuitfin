@@ -17,7 +17,34 @@ final class ExerciseServiceTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->exec('CREATE TABLE exercises (id INTEGER PRIMARY KEY AUTOINCREMENT, entity_id INTEGER NOT NULL, code TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (entity_id, code))');
+        $this->db->exec('CREATE TABLE analyse_option (id INTEGER PRIMARY KEY, libelle TEXT NOT NULL)');
+        $this->db->exec('INSERT INTO analyse_option (id, libelle) VALUES (1, "rentabilite"), (2, "liquidite"), (3, "efficacite")');
+        $this->db->exec('CREATE TABLE financial_data_requirements (id INTEGER PRIMARY KEY, code TEXT NOT NULL, libelle TEXT NOT NULL, libelle_moteur TEXT NOT NULL, type_etat TEXT NOT NULL)');
+        $this->db->exec('INSERT INTO financial_data_requirements (id, code, libelle, libelle_moteur, type_etat) VALUES (1, "B1", "Total actif", "Total Assets", "bilan"), (2, "R2", "Cout ventes", "Cost of Goods Sold", "resultat")');
+        $this->db->exec('CREATE TABLE analyse_financial_data (id INTEGER PRIMARY KEY, analyse_option_id INTEGER NOT NULL, financial_data_requirements_id INTEGER NOT NULL)');
+        $this->db->exec('INSERT INTO analyse_financial_data (id, analyse_option_id, financial_data_requirements_id) VALUES (1, 1, 1), (2, 2, 2), (3, 3, 1), (4, 3, 2)');
+        $this->db->exec('CREATE TABLE exercice_analyse_option (id INTEGER PRIMARY KEY AUTOINCREMENT, exercice_id INTEGER NOT NULL, analyse_option_id INTEGER NOT NULL, requis INTEGER NOT NULL DEFAULT 0, UNIQUE (exercice_id, analyse_option_id))');
         $this->service = new ExerciseService($this->db);
+    }
+
+    public function testRequiredFinancialDataIsFilteredAndDeduplicatedByAnalysisOptions(): void
+    {
+        $items = $this->service->listRequiredFinancialData([1, 2, 3, 0, -1, 1]);
+        $this->assertSame(['B1', 'R2'], array_column($items, 'code'));
+        $this->assertSame([], $this->service->listRequiredFinancialData([]));
+    }
+
+    public function testCreateAndUpdateSynchronizeRequiredAnalysisOptions(): void
+    {
+        $id = $this->service->create(8, $this->data('FY2025'), [1, 3]);
+        $options = $this->service->listAnalysisOptions($id);
+        $this->assertSame([1, 0, 1], array_column($options, 'requis'));
+        $this->assertSame(['rentabilite', 'liquidite', 'efficacite'], array_column($options, 'libelle'));
+
+        $this->assertTrue($this->service->update($id, 8, $this->data('FY2025'), [2]));
+        $options = $this->service->listAnalysisOptions($id);
+        $this->assertSame([0, 1, 0], array_column($options, 'requis'));
+        $this->assertSame(3, (int) $this->db->fetchField('SELECT COUNT(*) FROM exercice_analyse_option WHERE exercice_id = ?', [$id]));
     }
 
     public function testExerciseCanBeCreatedListedAndUpdatedForItsEntity(): void

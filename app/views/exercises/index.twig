@@ -11,11 +11,12 @@
     </header>
     {% if created %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été créé.</p>{% endif %}
     {% if updated %}<p class="entity-notice entity-notice--success" role="status">L’exercice a été modifié.</p>{% endif %}
+    {% if imported is not null %}<p class="entity-notice entity-notice--success" role="status">Import terminé : {{ imported }} ligne{% if imported != 1 %}s{% endif %} enregistrée{% if imported != 1 %}s{% endif %}.</p>{% endif %}
     {% if exercises is empty %}
         <section class="entity-empty"><h2 class="entity-empty__title">Aucun exercice</h2><p class="entity-empty__description">Ajoutez le premier exercice de cette entité.</p><a class="button button--primary" href="{{ base_url }}entities/{{ entity.id }}/exercises/create">Créer un exercice</a></section>
     {% else %}
         <div class="entity-table-wrap"><table class="entity-table"><thead><tr><th scope="col">Code</th><th scope="col">Date de début</th><th scope="col">Date de fin</th><th scope="col">État</th><th scope="col">Action</th></tr></thead><tbody>
-            {% for exercise in exercises %}<tr><th scope="row">{{ exercise.code }}</th><td>{{ exercise.start_date }}</td><td>{{ exercise.end_date }}</td><td>{% if exercise.archived %}Archivé{% else %}Actif{% endif %}</td><td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/edit">Modifier</a></td></tr>{% endfor %}
+            {% for exercise in exercises %}<tr><th scope="row">{{ exercise.code }}</th><td>{{ exercise.start_date }}</td><td>{{ exercise.end_date }}</td><td>{% if exercise.archived %}Archivé{% else %}Actif{% endif %}</td><td class="entity-table__action"><a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/csv">Modèle CSV</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/template/xlsx">Modèle XLSX</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/import">Importer</a> · <a href="{{ base_url }}entities/{{ entity.id }}/exercises/{{ exercise.id }}/edit">Modifier</a></td></tr>{% endfor %}
         </tbody></table></div>
     {% endif %}
 </section>

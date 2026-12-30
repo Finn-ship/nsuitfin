@@ -16,9 +16,12 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 | Pages HTML et fragments | `app/views/` | Templates Twig; pages d'authentification sous `auth/`, espace connectÃ© sous `dashboard/`, gestion des entitÃ©s sous `entities/`, gestion des exercices sous `exercises/`, pages complÃ¨tes Ã©tendues depuis `layout.twig`. |
 | Commandes Runway propres au projet | `app/commands/` | Classes de commandes sous le namespace `App\Command`. |
 | SchÃ©ma et Ã©volution de base de donnÃ©es | `migrations/` | Fichiers SQL spÃ©cifiques au moteur. `organizations` et `users` portent le tenant et ses comptes; `financial_data_requirements` est le catalogue partagÃ© des postes Ã  saisir; les nouvelles donnÃ©es client doivent Ãªtre rattachÃ©es Ã  `organization_id`. |
+| Analyse par exercice | `migrations/` et `app/Service/ExerciseService.php` | `analyse_option` et `analyse_financial_data` definissent le catalogue partage; `exercice_analyse_option` memorise les options requises (0/1) pour chaque exercice. |
+| Import et modeles des donnees d exercice | `app/Service/ExerciseImportService.php`, `app/Service/ExerciseTemplateService.php`, `app/Controller/ExerciseController.php`, `app/views/exercises/import.twig`, `app/views/exercises/index.twig` | Accepte CSV et XLSX, verifie les donnees importees, et genere des modeles CSV/XLSX contenant les rubriques distinctes des analyses requises pour l exercice. |
 | VÃ©rifications automatisÃ©es | `tests/` | Tests PHPUnit, organisÃ©s par type ou composant. |
 | Calculs et donnÃ©es financiÃ¨res Python | `services/FinanceToolkit/` | Checkout du dÃ©pÃ´t FinanceToolkit. Garder ses dÃ©pendances Python dans son `.venv` local; ne pas y placer le code PHP de l'application. |
 | Styles du navigateur | `public/assets/css/` | CSS partagÃ© avec des classes BEM; les templates ne contiennent pas de styles inline. |
+| Scripts du navigateur | `public/assets/js/` | JavaScript externe pour les interactions client, sans script inline dans Twig. |
 | DÃ©pendances PHP installÃ©es | `vendor/` | GÃ©nÃ©rÃ© par Composer; ne pas modifier directement. |
 | Cache et journaux d'exÃ©cution | `app/cache/`, `app/log/` | Fichiers gÃ©nÃ©rÃ©s par l'application; ne pas y placer de code source. |
 | Consignes pour les agents | `AGENTS.md` et fichiers `AGENTS.md` locaux | Conventions gÃ©nÃ©rales et consignes propres Ã  chaque couche. |
@@ -76,3 +79,21 @@ Pour une modification structurelle future, ajouter une entrÃ©e datÃ©e dÃ©c
 
 - Ajout de la table exercises, rattachee a entities sans rattachement direct au tenant; son acces est protege par le controle proprietaire + organisation de l'entite.
 - Les pages de creation et de modification se trouvent sous app/views/exercises/; les migrations SQLite et MySQL imposent un code unique par entite.
+- La table `exercice_analyse_option` relie chaque exercice aux options du catalogue; le formulaire et `ExerciseService` enregistrent une ligne par option et synchronisent `requis` lors de la creation ou modification.
+
+### 2026-12-30 - Rubriques requises pour les analyses
+
+- Le formulaire de creation d exercice charge `public/assets/js/exercise-form.js` pour ouvrir la page `app/views/exercises/requirements.twig` avec les options cochees.
+- `ExerciseController` autorise la page via l entite, et `ExerciseService` fournit les rubriques financieres distinctes liees aux options selectionnees.
+- Les prochains scripts navigateur vont dans `public/assets/js/`; les vues de consultation des rubriques restent sous `app/views/exercises/`.
+
+### 2026-12-30 - Import des donnees par exercice
+
+- Chaque ligne d exercice propose une page d import authentifiee; les fichiers CSV et XLSX sont lus par `ExerciseImportService` sans conserver les fichiers dans le webroot.
+- `exercice_donnee` stocke une valeur par exercice et rubrique; les importations ulterieures mettent a jour les rubriques deja presentes et ajoutent les nouvelles.
+- Le formulaire et les controles de l import restent sous `app/views/exercises/` et `app/Service/`; le schema SQLite/MySQL est defini dans les migrations appairees.
+
+### 2026-12-30 - Modeles de saisie par exercice
+
+- ExerciseTemplateService genere des fichiers CSV et XLSX a telecharger depuis chaque ligne d exercice; les rubriques viennent des options requises via `analyse_financial_data`.
+- Les modeles pre-remplissent le code rubrique, son libelle, le nom de l entite et le code exercice, avec la colonne montant vide; aucun schema supplementaire n est necessaire.
