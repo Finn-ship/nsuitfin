@@ -40,6 +40,8 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 - Pour l'interface, suivre les rÃ¨gles UI et BEM dans `AGENTS.md`; utiliser Twig dans `app/views/` et les assets destinÃ©s au navigateur sous `public/assets/`.
 - FinanceToolkit reste un dÃ©pÃ´t Python sÃ©parÃ©. L application PHP l appelle via le contrat JSON de `app/Service/FinanceToolkitBridge.php` et `services/nsuitfin_analysis.py`; les calculs utilisent les donnÃ©es fournies par Nsuitfin et ne demandent pas de fournisseur externe.
 
+| Administration superuser et codes jetons | `app/Controller/AdminController.php`, `app/Service/AdminTokenService.php`, `app/Middleware/SuperuserMiddleware.php`, `app/views/admin/`, `public/assets/js/admin-codes.js` et `app/config/routes.php` | Accueil `/ad/ad/ns/accueil` et gestion des codes sous `/ad/ad/ns/codes`, protégés par `users.superuser = 1`. |
+
 ## Journal des changements structurels
 
 ### 2026-12-29 - â€�? Initialisation de la carte
@@ -110,6 +112,18 @@ Pour une modification structurelle future, ajouter une entrÃ©e datÃ©e dÃ©c
 - `FinanceToolkitBridge` échange un contrat JSON avec `services/nsuitfin_analysis.py`; ce dernier appelle les fonctions de ratios FinanceToolkit avec les données Nsuitfin. Toute évolution de cette frontière doit garder l entrée JSON sur stdin et le résultat JSON sur stdout.
 - Le tableau comparatif est rendu par `app/views/exercises/analysis.twig`. Les analyses de ratio nécessitant un solde d ouverture ne sont calculées que si l exercice précédent consécutif est sélectionné.
 - `ExerciseAnalysisChartBuilder` prepare des anneaux pour les marges en pourcentage, des courbes pour les indicateurs de tendance avec au moins trois valeurs et des histogrammes pour les autres comparaisons; les graphiques exigent au moins deux valeurs disponibles.
+
+### 2026-12-31 - Espace superuser
+
+- Ajout du champ `users.superuser` (entier 0/1) dans les migrations SQLite et MySQL; les nouvelles inscriptions reçoivent 0.
+- Ajout de l’accueil `/ad/ad/ns/accueil`, rendu par `AdminController` avec `SuperuserMiddleware` appliqué au groupe `/ad/ad/ns`.
+- Le migrateur crée `admin@admin.com` si l’adresse n’existe pas, avec son organisation dédiée et un mot de passe haché; une adresse existante n’est pas promue.
+
+### 2026-12-31 - Génération de codes jetons
+
+- L’inscription crée le solde `user_jeton` à zéro dans la transaction du compte.
+- L’administration génère des lots de dix codes aléatoires avec un nombre de jetons identique par lot et liste les codes non consommés sous `/ad/ad/ns/codes`.
+- La copie des codes est gérée par `public/assets/js/admin-codes.js`; la génération reste derrière le contrôle superuser et CSRF.
 
 ### 2026-12-30 - Selection multiligne reutilisable
 

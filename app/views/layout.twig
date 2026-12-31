@@ -15,9 +15,9 @@
         </a>
         <nav class="app-nav" aria-label="Navigation principale">
             {% if is_authenticated %}
-                <a class="app-nav__link" href="{{ base_url }}dashboard">Tableau de bord</a>
-                <a class="app-nav__link" href="{{ base_url }}settings">Paramètres</a>
+                <a class="app-nav__link" href="{{ base_url }}accueil">Accueil</a>
                 <a class="app-nav__link" href="{{ base_url }}entities">Entités</a>
+                <a class="app-nav__link" href="{{ base_url }}settings">Paramètres</a>
                 <span class="app-nav__user">{{ auth_user_name }}</span>
                 <form class="app-nav__logout-form" method="post" action="{{ base_url }}logout">
                     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

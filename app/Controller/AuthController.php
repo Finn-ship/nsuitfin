@@ -34,7 +34,7 @@ final class AuthController
     public function registerForm(): void
     {
         if ($this->auth->currentUser() !== null) {
-            $this->app->redirect('dashboard');
+            $this->app->redirect('accueil');
             return;
         }
 
@@ -91,13 +91,13 @@ final class AuthController
             return;
         }
 
-        $this->app->redirect('dashboard');
+        $this->app->redirect('accueil');
     }
 
     public function loginForm(): void
     {
         if ($this->auth->currentUser() !== null) {
-            $this->app->redirect('dashboard');
+            $this->app->redirect('accueil');
             return;
         }
 
@@ -118,7 +118,7 @@ final class AuthController
             return;
         }
 
-        $this->app->redirect('dashboard');
+        $this->app->redirect('accueil');
     }
 
     public function logout(): void

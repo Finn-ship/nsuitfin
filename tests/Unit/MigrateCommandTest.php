@@ -196,6 +196,76 @@ class MigrateCommandTest extends TestCase
         $this->assertSame(47, (int) $db->fetchField('SELECT COUNT(*) FROM analyse_financial_data'));
     }
 
+    public function testSuperuserMigrationAddsZeroOneFlagAndInitialAccountProvisioningIsIdempotent(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $root = dirname(__DIR__, 2) . '/migrations/';
+        foreach (['20261229120000_create_accounts.sql', '20261231090000_add_users_superuser.sql'] as $filename) {
+            $sql = file_get_contents($root . $filename);
+            if ($sql === false) {
+                $this->fail('Unable to read migration: ' . $filename);
+            }
+            foreach ($this->splitSql($sql) as $statement) {
+                $db->exec($statement);
+            }
+        }
+        $db->exec('CREATE TABLE user_jeton (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL UNIQUE, jeton_disponible INTEGER NOT NULL DEFAULT 0)');
+
+        $command = new MigrateCommand([]);
+        $seed = new \ReflectionMethod(MigrateCommand::class, 'ensureInitialSuperuser');
+        $seed->setAccessible(true);
+        $seed->invoke($command, $db);
+        $seed->invoke($command, $db);
+
+        $admin = $db->fetchRow('SELECT id, email, password_hash, superuser FROM users WHERE email = ?', ['admin@admin.com']);
+        $this->assertNotNull($admin);
+        $adminData = $admin->getData();
+        $this->assertSame(1, (int) $adminData['superuser']);
+        $this->assertTrue(password_verify('&&&&&&&&&&&&', (string) $adminData['password_hash']));
+        $this->assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM users'));
+        $this->assertSame(0, (int) $db->fetchField('SELECT jeton_disponible FROM user_jeton WHERE user_id = ?', [(int) $adminData['id']]));
+
+        $db->runQuery('INSERT INTO organizations (name) VALUES (?)', ['Regular organization']);
+        $db->runQuery(
+            'INSERT INTO users (organization_id, full_name, email, password_hash) VALUES (?, ?, ?, ?)',
+            [(int) $db->lastInsertId(), 'Regular user', 'user@example.com', password_hash('example-pass', PASSWORD_DEFAULT)]
+        );
+        $this->assertSame(0, (int) $db->fetchField('SELECT superuser FROM users WHERE email = ?', ['user@example.com']));
+    }
+
+    public function testTokenSubscriptionMigrationCreatesTablesAndBackfillsUserBalances(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $root = dirname(__DIR__, 2) . '/migrations/';
+        $accountsSql = file_get_contents($root . '20261229120000_create_accounts.sql');
+        if ($accountsSql === false) {
+            $this->fail('Unable to read the accounts migration.');
+        }
+        foreach ($this->splitSql($accountsSql) as $statement) {
+            $db->exec($statement);
+        }
+        $db->runQuery('INSERT INTO organizations (name) VALUES (?)', ['Existing organization']);
+        $organizationId = (int) $db->lastInsertId();
+        $db->runQuery(
+            'INSERT INTO users (organization_id, full_name, email, password_hash) VALUES (?, ?, ?, ?)',
+            [$organizationId, 'Existing user', 'existing@example.com', password_hash('example-pass', PASSWORD_DEFAULT)]
+        );
+
+        $subscriptionSql = file_get_contents($root . '20261231100000_create_token_subscription_tables.sql');
+        if ($subscriptionSql === false) {
+            $this->fail('Unable to read the token subscription migration.');
+        }
+        foreach ($this->splitSql($subscriptionSql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $this->assertSame(5, (int) $db->fetchField(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?)",
+            ['code_jeton', 'jeton_conso_exercice', 'user_code', 'user_jeton_conso', 'user_jeton']
+        ));
+        $this->assertSame(0, (int) $db->fetchField('SELECT jeton_disponible FROM user_jeton WHERE user_id = ?', [1]));
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {

@@ -9,7 +9,7 @@ use flight\Session;
 use PDOException;
 use Throwable;
 
-final class AuthService
+class AuthService
 {
     /** @var SimplePdo */
     private $db;
@@ -47,10 +47,14 @@ final class AuthService
             $organizationId = (int) $this->db->lastInsertId();
 
             $this->db->runQuery(
-                'INSERT INTO users (organization_id, full_name, email, password_hash, account_role) VALUES (?, ?, ?, ?, ?)',
-                [$organizationId, $fullName, $email, $this->passwordHasher->hash($password), 'owner']
+                'INSERT INTO users (organization_id, full_name, email, password_hash, account_role, superuser) VALUES (?, ?, ?, ?, ?, ?)',
+                [$organizationId, $fullName, $email, $this->passwordHasher->hash($password), 'owner', 0]
             );
             $userId = (int) $this->db->lastInsertId();
+            $this->db->runQuery(
+                'INSERT INTO user_jeton (user_id, jeton_disponible) VALUES (?, ?)',
+                [$userId, 0]
+            );
             $this->db->commit();
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -111,7 +115,7 @@ final class AuthService
         }
 
         $user = $this->db->fetchRow(
-            'SELECT users.id, users.organization_id, users.full_name, users.email, users.account_role AS role, organizations.name AS organization_name '
+            'SELECT users.id, users.organization_id, users.full_name, users.email, users.account_role AS role, users.superuser, organizations.name AS organization_name '
             . 'FROM users INNER JOIN organizations ON organizations.id = users.organization_id '
             . 'WHERE users.id = ? AND users.organization_id = ?',
             [(int) $userId, (int) $organizationId]

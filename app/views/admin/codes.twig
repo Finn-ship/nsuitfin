@@ -1,0 +1,65 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Codes jetons — Administration Nsuitfin{% endblock %}
+
+{% block head %}
+    <script src="{{ base_url }}assets/js/admin-codes.js" defer></script>
+{% endblock %}
+
+{% block body %}
+<section class="admin-heading">
+    <div>
+        <p class="eyebrow"><a href="{{ base_url }}ad/ad/ns/accueil">Administration</a></p>
+        <h1 class="admin-heading__title">Codes jetons</h1>
+        <p class="admin-heading__description">Générez un lot de dix codes et consultez les codes encore disponibles.</p>
+    </div>
+    <a class="button button--quiet" href="{{ base_url }}ad/ad/ns/accueil">Retour à l’accueil admin</a>
+</section>
+
+<section class="admin-codes-panel">
+    <h2 class="admin-codes-panel__title">Générer dix codes</h2>
+    <form class="admin-codes-form" method="post" action="{{ base_url }}ad/ad/ns/codes">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label class="admin-codes-form__field" for="admin-token-count">
+            <span class="admin-codes-form__label">Jetons associés à chaque code</span>
+            <input class="admin-codes-form__input" id="admin-token-count" name="nbr_jeton" type="number" min="1" max="1000000" step="1" value="{{ token_count }}" required>
+        </label>
+        {% if errors.nbr_jeton is defined %}<p class="admin-codes-form__error">{{ errors.nbr_jeton }}</p>{% endif %}
+        {% if errors.general is defined %}<p class="admin-codes-form__error">{{ errors.general }}</p>{% endif %}
+        {% if created %}<p class="admin-codes-form__success" role="status">Dix codes ont été créés. Ils apparaissent en tête de liste.</p>{% endif %}
+        <button class="button button--primary" type="submit">Générer les codes</button>
+    </form>
+</section>
+
+<section class="admin-codes-list">
+    <div class="admin-codes-list__heading">
+        <div>
+            <h2 class="admin-codes-list__title">Codes disponibles</h2>
+            <p class="admin-codes-list__description">Les codes consommés ne sont plus affichés ici.</p>
+        </div>
+        <span class="status-badge">{{ codes|length }} disponible{% if codes|length != 1 %}s{% endif %}</span>
+    </div>
+
+    {% if codes is empty %}
+        <div class="admin-codes-list__empty">Aucun code disponible pour le moment.</div>
+    {% else %}
+        <div class="admin-codes-table-wrap">
+            <table class="admin-codes-table">
+                <thead>
+                    <tr><th scope="col">Code</th><th scope="col">Jetons</th><th scope="col">Créé le</th><th scope="col"><span class="admin-codes-table__visually-hidden">Action</span></th></tr>
+                </thead>
+                <tbody>
+                    {% for code in codes %}
+                        <tr>
+                            <td><code class="admin-codes-table__code">{{ code.code }}</code></td>
+                            <td>{{ code.nbr_jeton }}</td>
+                            <td>{{ code.date_creation }}</td>
+                            <td class="admin-codes-table__action"><button class="button button--quiet admin-codes-table__copy" type="button" data-copy-code="{{ code.code }}">Copier</button><span class="admin-codes-table__status" data-copy-status role="status" aria-live="polite"></span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

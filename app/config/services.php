@@ -17,6 +17,7 @@
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Service\AuthService;
+use App\Service\AdminTokenService;
 use App\Service\AccountSettingsService;
 use App\Service\CsrfToken;
 use App\Service\PasswordHasher;
@@ -150,6 +151,7 @@ $substitutions = [
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
     $substitutions[AuthService::class] = new AuthService($db, $session, $passwordHasher);
+    $substitutions[AdminTokenService::class] = new AdminTokenService($db);
     $substitutions[AccountSettingsService::class] = new AccountSettingsService($db, $session, $passwordHasher);
     $substitutions[EntityService::class] = new EntityService($db);
     $substitutions[CsrfToken::class] = $csrfToken;
@@ -167,6 +169,7 @@ $container = $container->addRule(AnalysisCalculator::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
     $container = $container->addRule(AuthService::class, ['shared' => true]);
+    $container = $container->addRule(AdminTokenService::class, ['shared' => true]);
     $container = $container->addRule(AccountSettingsService::class, ['shared' => true]);
     $container = $container->addRule(EntityService::class, ['shared' => true]);
     $container = $container->addRule(PasswordHasher::class, ['shared' => true]);

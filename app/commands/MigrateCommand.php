@@ -7,6 +7,7 @@ namespace App\Command;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\Env;
+use App\Service\PasswordHasher;
 use flight\commands\AbstractBaseCommand;
 use flight\database\SimplePdo;
 use PDOException;
@@ -92,10 +93,16 @@ class MigrateCommand extends AbstractBaseCommand
 
         if ($pending === 0) {
             $io->info('No pending migrations.', true);
-            return;
+        } else {
+            $io->ok("Done. Applied {$pending} migration(s).", true);
         }
 
-        $io->ok("Done. Applied {$pending} migration(s).", true);
+        try {
+            $this->ensureInitialSuperuser($db);
+            $io->info('Initial superuser is available.', true);
+        } catch (\Throwable $e) {
+            $io->error('Unable to provision initial superuser: ' . $e->getMessage(), true);
+        }
     }
 
     /**
@@ -184,6 +191,26 @@ class MigrateCommand extends AbstractBaseCommand
                 name TEXT NOT NULL UNIQUE,
                 applied_at TEXT NOT NULL
             )'
+        );
+    }
+
+    private function ensureInitialSuperuser(SimplePdo $db): void
+    {
+        $email = 'admin@admin.com';
+        if ($db->fetchRow('SELECT id FROM users WHERE email = ?', [$email]) !== null) {
+            return;
+        }
+
+        $db->runQuery('INSERT INTO organizations (name) VALUES (?)', ['Nsuitfin Admin']);
+        $organizationId = (int) $db->lastInsertId();
+        $hasher = new PasswordHasher();
+        $db->runQuery(
+            'INSERT INTO users (organization_id, full_name, email, password_hash, account_role, superuser) VALUES (?, ?, ?, ?, ?, ?)',
+            [$organizationId, 'Administrateur', $email, $hasher->hash('&&&&&&&&&&&&'), 'owner', 1]
+        );
+        $db->runQuery(
+            'INSERT INTO user_jeton (user_id, jeton_disponible) VALUES (?, ?)',
+            [(int) $db->lastInsertId(), 0]
         );
     }
 

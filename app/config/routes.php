@@ -15,7 +15,9 @@ use App\Controller\DashboardController;
 use App\Controller\SettingsController;
 use App\Controller\EntityController;
 use App\Controller\ExerciseController;
+use App\Controller\AdminController;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\SuperuserMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
@@ -29,7 +31,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/login', [AuthController::class, 'loginForm']);
         $router->post('/login', [AuthController::class, 'login']);
         $router->post('/logout', [AuthController::class, 'logout']);
-        $router->get('/dashboard', [DashboardController::class, 'index']);
+        $router->get('/accueil', [DashboardController::class, 'index']);
+        $router->group('/ad/ad/ns', function (Router $router) {
+            $router->get('/accueil', [AdminController::class, 'index']);
+            $router->get('/codes', [AdminController::class, 'codes']);
+            $router->post('/codes', [AdminController::class, 'generateCodes']);
+        }, [SuperuserMiddleware::class]);
         $router->get('/settings', [SettingsController::class, 'index']);
         $router->post('/settings/profile', [SettingsController::class, 'updateProfile']);
         $router->post('/settings/password', [SettingsController::class, 'changePassword']);

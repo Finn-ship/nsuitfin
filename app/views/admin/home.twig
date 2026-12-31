@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Administration — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="admin-heading">
+    <div>
+        <p class="eyebrow">Administration</p>
+        <h1 class="admin-heading__title">Accueil</h1>
+        <p class="admin-heading__description">Bienvenue, {{ user.full_name }}. Vous êtes connecté à l’espace superuser.</p>
+    </div>
+    <span class="status-badge"><span class="status-badge__dot" aria-hidden="true"></span> Superuser</span>
+</section>
+
+<section class="admin-home-card">
+    <h2 class="admin-home-card__title">Espace d’administration</h2>
+    <p class="admin-home-card__description">Les outils de gestion de la plateforme apparaîtront ici.</p>
+    <a class="button button--primary admin-home-card__action" href="{{ base_url }}ad/ad/ns/codes">Gérer les codes jetons</a>
+</section>
+{% endblock %}
