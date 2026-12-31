@@ -10,6 +10,7 @@
         <h1 class="exercise-analysis__title">Analyse des exercices</h1>
         <p class="exercise-analysis__description">Comparaison de {{ exercises|length }} exercices avec les analyses qu’ils ont en commun.</p>
     </header>
+    <p class="entity-notice entity-notice--success" role="status">Analyse terminée : {{ tokens_consumed }} jeton{% if tokens_consumed != 1 %}s{% endif %} consommé{% if tokens_consumed != 1 %}s{% endif %}. Solde restant : {{ token_balance }}.</p>
 
     <section class="exercise-analysis__periods" aria-label="Exercices analysés">
         {% for exercise in exercises %}

@@ -11,6 +11,7 @@ use App\Service\EntityService;
 use App\Service\ExerciseImportService;
 use App\Service\ExerciseService;
 use App\Service\ExerciseTemplateService;
+use App\Service\SubscriptionService;
 use flight\Engine;
 use flight\net\UploadedFile;
 use InvalidArgumentException;
@@ -27,8 +28,9 @@ final class ExerciseController
     /** @var ExerciseImportService */ private $imports;
     /** @var ExerciseTemplateService */ private $templates;
     /** @var CsrfToken */ private $csrf;
+    /** @var SubscriptionService */ private $subscriptions;
 
-    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, ExerciseAnalysisService $analysis, ExerciseImportService $imports, ExerciseTemplateService $templates, CsrfToken $csrf)
+    public function __construct(Engine $app, AuthService $auth, EntityService $entities, ExerciseService $exercises, ExerciseAnalysisService $analysis, ExerciseImportService $imports, ExerciseTemplateService $templates, CsrfToken $csrf, SubscriptionService $subscriptions)
     {
         $this->app = $app;
         $this->auth = $auth;
@@ -38,6 +40,7 @@ final class ExerciseController
         $this->imports = $imports;
         $this->templates = $templates;
         $this->csrf = $csrf;
+        $this->subscriptions = $subscriptions;
     }
 
     /** @param string|int $entityId */
@@ -75,6 +78,24 @@ final class ExerciseController
             }
             $exerciseIds[] = (int) $submittedId;
         }
+        $exerciseIds = array_values(array_unique($exerciseIds));
+        if (count($exerciseIds) < 2) {
+            $this->renderExerciseIndex($entityId, $context['entity'], 'Sélectionnez au moins deux exercices.', 422);
+            return;
+        }
+
+        $requiredTokens = count($exerciseIds);
+        $userId = (int) $context['user']['id'];
+        $availableTokens = $this->subscriptions->balanceForUser($userId);
+        if ($availableTokens < $requiredTokens) {
+            $this->renderExerciseIndex(
+                $entityId,
+                $context['entity'],
+                'Solde insuffisant : cette analyse nécessite ' . $requiredTokens . ' jetons (' . $requiredTokens . ' exercices sélectionnés), votre solde est de ' . $availableTokens . '.',
+                402
+            );
+            return;
+        }
 
         try {
             $dashboard = $this->analysis->analyze($entityId, $exerciseIds);
@@ -86,10 +107,34 @@ final class ExerciseController
             return;
         }
 
+        try {
+            $consumed = $this->subscriptions->consumeForAnalysis($userId, $requiredTokens);
+        } catch (PDOException $exception) {
+            $this->renderExerciseIndex(
+                $entityId,
+                $context['entity'],
+                'Le résultat a été calculé, mais les jetons n’ont pas pu être enregistrés. Rechargez puis réessayez.',
+                503
+            );
+            return;
+        }
+        if (!$consumed) {
+            $availableTokens = $this->subscriptions->balanceForUser($userId);
+            $this->renderExerciseIndex(
+                $entityId,
+                $context['entity'],
+                'Le solde a changé pendant l’analyse. Aucun jeton n’a été consommé; solde actuel : ' . $availableTokens . '.',
+                402
+            );
+            return;
+        }
+
         $this->app->render('exercises/analysis', [
             'entity' => $context['entity'],
             'exercises' => $dashboard['exercises'],
             'analyses' => $dashboard['analyses'],
+            'tokens_consumed' => $requiredTokens,
+            'token_balance' => $this->subscriptions->balanceForUser($userId),
         ]);
     }
 
@@ -321,13 +366,14 @@ final class ExerciseController
     }
 
     /** @return array<string,mixed>|null */
+    /** @return array{entity:array<string,mixed>,user:array<string,mixed>}|null */
     private function context(int $entityId): ?array
     {
         $user = $this->auth->currentUser();
         if ($user === null) { $this->app->redirect('/login'); return null; }
         $entity = $this->entities->findForUser($entityId, (int) $user['id'], (int) $user['organization_id']);
         if ($entity === null) { $this->notFound('L’entité demandée est introuvable ou inaccessible.'); return null; }
-        return ['entity' => $entity];
+        return ['entity' => $entity, 'user' => $user];
     }
 
     /** @return array{code:string,start_date:string,end_date:string,archived:int} */

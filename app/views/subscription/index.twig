@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Abonnement — Nsuitfin{% endblock %}
+
+{% block body %}
+<section class="subscription-heading">
+    <div>
+        <p class="eyebrow">Votre compte</p>
+        <h1 class="subscription-heading__title">Abonnement</h1>
+        <p class="subscription-heading__description">Ajoutez des jetons à votre solde avec un code d’abonnement.</p>
+    </div>
+</section>
+
+<section class="subscription-balance" aria-labelledby="subscription-balance-title">
+    <p class="subscription-balance__label" id="subscription-balance-title">Jetons disponibles</p>
+    <p class="subscription-balance__value">{{ balance }}</p>
+</section>
+
+<section class="subscription-panel">
+    <h2 class="subscription-panel__title">Utiliser un code</h2>
+    <p class="subscription-panel__description">Saisissez le code reçu pour créditer votre compte. Chaque code ne peut être utilisé qu’une seule fois.</p>
+    {% if error %}<p class="subscription-form__error" role="alert">{{ error }}</p>{% endif %}
+    {% if added %}<p class="subscription-form__success" role="status">{{ added }} jeton{% if added != 1 %}s{% endif %} ajouté{% if added != 1 %}s{% endif %} à votre solde.</p>{% endif %}
+    <form class="subscription-form" method="post" action="{{ base_url }}abonnement">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label class="subscription-form__field" for="subscription-code">
+            <span class="subscription-form__label">Code d’abonnement</span>
+            <input class="subscription-form__input" id="subscription-code" name="code" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        </label>
+        <button class="button button--primary" type="submit">Activer le code</button>
+    </form>
+</section>
+
+<section class="subscription-history">
+    <h2 class="subscription-history__title">Historique des codes utilisés</h2>
+    {% if history is empty %}
+        <p class="subscription-history__empty">Aucun code utilisé pour le moment.</p>
+    {% else %}
+        <div class="subscription-history__table-wrap">
+            <table class="subscription-history__table">
+                <thead><tr><th scope="col">Code</th><th scope="col">Jetons ajoutés</th><th scope="col">Date</th></tr></thead>
+                <tbody>
+                    {% for item in history %}
+                        <tr><td><code>{{ item.code }}</code></td><td>{{ item.nbr_jeton_acquis }}</td><td>{{ item.date_utilisation }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

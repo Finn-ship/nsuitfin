@@ -41,6 +41,8 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 - FinanceToolkit reste un dÃ©pÃ´t Python sÃ©parÃ©. L application PHP l appelle via le contrat JSON de `app/Service/FinanceToolkitBridge.php` et `services/nsuitfin_analysis.py`; les calculs utilisent les donnÃ©es fournies par Nsuitfin et ne demandent pas de fournisseur externe.
 
 | Administration superuser et codes jetons | `app/Controller/AdminController.php`, `app/Service/AdminTokenService.php`, `app/Middleware/SuperuserMiddleware.php`, `app/views/admin/`, `public/assets/js/admin-codes.js` et `app/config/routes.php` | Accueil `/ad/ad/ns/accueil` et gestion des codes sous `/ad/ad/ns/codes`, protégés par `users.superuser = 1`. |
+| Abonnement utilisateur | `app/Controller/SubscriptionController.php`, `app/Service/SubscriptionService.php`, `app/views/subscription/` et `app/config/routes.php` | Activation d’un code sous `/abonnement`, crédit atomique du solde et historique propre au compte. |
+| Débit des analyses | `app/Controller/ExerciseController.php`, `app/Service/SubscriptionService.php`, `app/views/exercises/analysis.twig` et `migrations/` | Vérifie un jeton par exercice, débite seulement après un calcul réussi et enregistre `user_jeton_conso`. |
 
 ## Journal des changements structurels
 
@@ -124,6 +126,17 @@ Pour une modification structurelle future, ajouter une entrÃ©e datÃ©e dÃ©c
 - L’inscription crée le solde `user_jeton` à zéro dans la transaction du compte.
 - L’administration génère des lots de dix codes aléatoires avec un nombre de jetons identique par lot et liste les codes non consommés sous `/ad/ad/ns/codes`.
 - La copie des codes est gérée par `public/assets/js/admin-codes.js`; la génération reste derrière le contrôle superuser et CSRF.
+
+### 2026-12-31 - Activation des codes d’abonnement
+
+- La page `/abonnement` permet aux comptes standards d’activer un code avec protection CSRF; les superusers sont redirigés vers l’administration.
+- `SubscriptionService` marque le code utilisé, crédite `user_jeton` et ajoute `user_code` dans une transaction, puis fournit le solde et l’historique du compte.
+
+### 2026-12-31 - Consommation de jetons par analyse
+
+- `ExerciseController` vérifie avant calcul le solde et le nombre d’exercices sélectionnés; le tarif actuel est d’un jeton par exercice.
+- Après un calcul réussi, `SubscriptionService` débite le solde avec une condition atomique et journalise le nombre d’exercices et de jetons dans `user_jeton_conso`.
+- La vue d’analyse confirme le débit et affiche le solde restant; une sélection non financée ou une concurrence qui réduit le solde empêche la livraison du résultat.
 
 ### 2026-12-30 - Selection multiligne reutilisable
 

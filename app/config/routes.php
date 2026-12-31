@@ -16,6 +16,7 @@ use App\Controller\SettingsController;
 use App\Controller\EntityController;
 use App\Controller\ExerciseController;
 use App\Controller\AdminController;
+use App\Controller\SubscriptionController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\SuperuserMiddleware;
 use App\Utils\DatabaseFactory;
@@ -32,6 +33,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/login', [AuthController::class, 'login']);
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/accueil', [DashboardController::class, 'index']);
+        $router->get('/abonnement', [SubscriptionController::class, 'index']);
+        $router->post('/abonnement', [SubscriptionController::class, 'redeem']);
         $router->group('/ad/ad/ns', function (Router $router) {
             $router->get('/accueil', [AdminController::class, 'index']);
             $router->get('/codes', [AdminController::class, 'codes']);
