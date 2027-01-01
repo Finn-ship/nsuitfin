@@ -11,6 +11,20 @@ use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
 {
+    public function testDocumentationRendersPublicGuide(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()->addMethods(['render'])->getMock();
+        $app->expects($this->once())->method('render')->with('documentation');
+        (new HomeController($app, new Config(['app' => ['env' => 'testing', 'debug' => true]])))->documentation();
+    }
+
+    public function testAboutRendersPublicProjectPage(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)->disableOriginalConstructor()->addMethods(['render'])->getMock();
+        $app->expects($this->once())->method('render')->with('about');
+        (new HomeController($app, new Config(['app' => ['env' => 'testing', 'debug' => true]])))->about();
+    }
+
     public function testIndexRendersWelcomeViaEngine(): void
     {
         // render() is a mapped Engine method (via __call), not a real method

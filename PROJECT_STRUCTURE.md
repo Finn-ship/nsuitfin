@@ -14,6 +14,7 @@ Ce document est la carte de rÃ©fÃ©rence pour savoir oÃ¹ placer un fichier 
 | ModÃ¨les de donnÃ©es applicatifs | `app/Model/` | ModÃ¨les ActiveRecord utilisant SimplePdo. |
 | Configuration et services utilitaires | `app/Utils/` | Classes partagÃ©es telles que `Config`, `Env` et `DatabaseFactory`. |
 | Pages HTML et fragments | `app/views/` | Templates Twig; pages d'authentification sous `auth/`, espace connectÃ© sous `dashboard/`, gestion des entitÃ©s sous `entities/`, gestion des exercices sous `exercises/`, pages complÃ¨tes Ã©tendues depuis `layout.twig`. |
+| Pages publiques et pied de page | `app/views/_partials/footer.twig`, `app/views/documentation.twig`, `app/views/about.twig`, `app/Controller/HomeController.php` et `app/config/routes.php` | Footer partage sur l'accueil public et la connexion; pages publiques DOC et A propos sous `/doc` et `/a-propos`. |
 | Commandes Runway propres au projet | `app/commands/` | Classes de commandes sous le namespace `App\Command`. |
 | SchÃ©ma et Ã©volution de base de donnÃ©es | `migrations/` | Fichiers SQL spÃ©cifiques au moteur. `organizations` et `users` portent le tenant et ses comptes; `financial_data_requirements` est le catalogue partagÃ© des postes Ã  saisir; les nouvelles donnÃ©es client doivent Ãªtre rattachÃ©es Ã  `organization_id`. |
 | Analyse par exercice | `app/Service/ExerciseAnalysisService.php`, `app/Service/ExerciseAnalysisChartBuilder.php`, `app/Service/AnalysisCalculator.php`, `app/Service/FinanceToolkitBridge.php`, `services/nsuitfin_analysis.py`, `app/views/exercises/analysis.twig` et `migrations/` | Valide les exercices de l entite, calcule les options communes, charge les rubriques, prepare anneaux, courbes et histogrammes comparatifs puis affiche les indicateurs FinanceToolkit sans persister les resultats. |
@@ -143,3 +144,9 @@ Pour une modification structurelle future, ajouter une entrÃ©e datÃ©e dÃ©c
 - Les interactions de selection multiligne sont implementes dans `public/assets/js/bulk-selection.js`; les styles BEM reutilisables correspondants sont dans `public/assets/css/app.css` sous le bloc `bulk-selection`.
 - Une vue active la fonctionnalite en chargeant ce script et en fournissant les attributs `data-bulk-selection`, `data-selection-table`, `data-selection-item` et les controles associes; la premiere activation est `app/views/exercises/index.twig`.
 - Le script et les classes ne sont pas lies au module exercices; pour une autre liste tabulaire, reutiliser les attributs et classes existants plutot que creer des variantes nommees pour la page.
+
+
+### 2026-12-31 - Pages publiques d'information
+
+- Ajout du partial `app/views/_partials/footer.twig`, inclus sur l'accueil public et la connexion; ses liens ouvrent les pages publiques `/doc` et `/a-propos`.
+- Les pages d'information restent des vues Twig de premier niveau rendues par `HomeController`; les prochains contenus publics de meme nature suivent ce placement.

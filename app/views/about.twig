@@ -1,0 +1,26 @@
+{% extends 'layout.twig' %}
+
+{% block title %}À propos — Nsuitfin{% endblock %}
+
+{% block body %}
+<article class="info-page">
+    <p class="eyebrow">À propos du projet</p>
+    <h1 class="info-page__title">Nsuitfin</h1>
+    <p class="info-page__lead">Nsuitfin est un projet créé par l’équipe de PexiPage pour aider les entreprises à organiser leurs données financières et à comparer leurs indicateurs.</p>
+
+    <section class="info-page__section">
+        <h2>Une application web dédiée à l’analyse</h2>
+        <p>L’application est construite en PHP avec FlightPHP et des vues Twig. Elle propose des espaces d’entreprise, la gestion d’entités et d’exercices, l’import de données CSV ou XLSX et des tableaux de comparaison.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>Calculs et données</h2>
+        <p>Les calculs financiers s’appuient sur FinanceToolkit, exécuté en Python via une frontière locale entre l’application PHP et un adaptateur Python. Les données d’analyse sont fournies par Nsuitfin; aucun fournisseur de données externe n’est requis pour ces calculs.</p>
+        <p>Les migrations prennent en charge SQLite et MySQL. Les comptes sont rattachés à une organisation, et les données métier sont consultées selon les droits du compte et de son organisation.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>Une évolution progressive</h2>
+        <p>Nsuitfin continue d’évoluer autour de besoins concrets de suivi financier. Consultez la <a href="{{ base_url }}doc">documentation utilisateur</a> pour le parcours actuel.</p>
+    </section>
+    <p class="info-page__back"><a href="{{ base_url }}">Retour à l’accueil</a></p>
+</article>
+{% endblock %}

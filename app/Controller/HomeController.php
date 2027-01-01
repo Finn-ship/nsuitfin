@@ -37,4 +37,14 @@ class HomeController
             'debug' => $this->config->isDebug(),
         ]);
     }
+
+    public function documentation(): void
+    {
+        $this->app->render('documentation');
+    }
+
+    public function about(): void
+    {
+        $this->app->render('about');
+    }
 }

@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Documentation — Nsuitfin{% endblock %}
+
+{% block body %}
+<article class="info-page">
+    <p class="eyebrow">Guide utilisateur</p>
+    <h1 class="info-page__title">Documentation Nsuitfin</h1>
+    <p class="info-page__lead">Retrouvez les étapes essentielles pour organiser vos données et consulter vos analyses financières.</p>
+
+    <section class="info-page__section">
+        <h2>1. Créer votre espace</h2>
+        <p>Créez un compte en indiquant le nom de votre entreprise, votre nom et une adresse courriel. Votre espace est privé et les données sont rattachées à votre organisation.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>2. Ajouter une entité et un exercice</h2>
+        <p>Depuis l’accueil connecté, créez une entité, puis un exercice comptable. Choisissez les analyses souhaitées : Nsuitfin vous indiquera les rubriques financières nécessaires.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>3. Importer les données</h2>
+        <p>Utilisez le modèle CSV ou XLSX proposé pour l’exercice, renseignez les montants, puis importez le fichier. Vous pouvez aussi consulter et corriger les montants depuis la page des données de l’exercice.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>4. Lancer une analyse</h2>
+        <p>Sélectionnez au moins deux exercices compatibles pour comparer les indicateurs disponibles. Les analyses sont calculées à partir des données saisies. Chaque exercice sélectionné consomme actuellement un jeton, uniquement lorsque le calcul aboutit.</p>
+    </section>
+    <section class="info-page__section">
+        <h2>Compte et abonnement</h2>
+        <p>Les paramètres du compte permettent de modifier le nom de profil et le mot de passe. La page Abonnement permet d’activer un code et de consulter le solde et l’historique des jetons.</p>
+    </section>
+    <p class="info-page__back"><a href="{{ base_url }}login">Se connecter</a> · <a href="{{ base_url }}">Retour à l’accueil</a></p>
+</article>
+{% endblock %}
